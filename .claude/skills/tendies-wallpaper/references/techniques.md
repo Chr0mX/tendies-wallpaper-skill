@@ -323,6 +323,9 @@ Add `<filters><CAFilter filter="gaussianBlur" inputRadius="20"/></filters>` to a
 
 ## E. Depth, gyro and occlusion
 
+### D8 Ribbed glass from blurred stripes 🔶 (Roxy blue glass)
+Eighty thin white colour layers (4×292 pt, opacity 0.15) with a `gaussianBlur` filter of radius 10 sit over the picture and are moved by state, which reads as frosted, ribbed glass. It is built only from plain layers and a filter, so it fits our rule of drawing abstract light in code. The cost of an 80-layer blur is unmeasured, so check memory and backboardd CPU first. Read from the file only; not rendered.
+
 ### E1 Layering and the parallax amount ✅
 `layer.parallax = N` makes a layer shift within ±N pt with the gyro. By our convention we always set it on `CATransformLayer` groups (other layer types haven't been tested). The bigger the number, the closer to the viewer it feels. The values we actually use:
 

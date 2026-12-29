@@ -13,7 +13,7 @@ The reference files are other creators' work and are **not included in this repo
 | ONGEKI series collection (20 `.tendies.zip` files) | Akane-the-Angel, Arisu-DDA, Arisu-Radiance, Freedom Dive, Selector, Vocal Party, Territory-Battle, Parad_ox, Horoscope Express, XeleidScope and others |
 | Baidu Netdisk series (kept locally in `references/baidu/`, added to .gitignore) | 25 tendies (BanG Dream, Girls Band Cry, Bocchi the Rock!, Chou Kaguya-hime (超かぐや姫), FX-Fighter), with preview PNG / MP4 files and a version-notes txt |
 | One device-verified CAPlayground gyro export (ParameterizedCA) | Its PosterKit metadata is the source of `template/` |
-| Nineteen CAPlayground exports from the user (2026-12-30), all LayeredAnimation | Kaoruko Waguri (two files), Rikka Takanashi (purple), The Fragrant Flower Blooms with Dignity, Frieren, Mahiro Oyama, Nazuna Nanakusa, Akame ga Kill, Date A Live Kurumi, Re:Zero Rem, Uma Musume Oguri Cap, Makeine Anna Yanami, then Kobeni, Misa Amane, Kokushibo, Ayanami Rei, Hu Tao, Sylphiette and "Smoking behind the supermarket"; see §6. A Hatsune Miku file was skipped on purpose because it is a video (user's rule: skip video files). Two further files (Kaoruko blushing, Rikka maid fan spin) were not surveyed with `ref_scan.py` |
+| Thirty-three CAPlayground exports from the user (2026-12-30), all LayeredAnimation | Kaoruko Waguri (two files), Rikka Takanashi (purple), The Fragrant Flower Blooms with Dignity, Frieren, Mahiro Oyama, Nazuna Nanakusa, Akame ga Kill, Date A Live Kurumi, Re:Zero Rem, Uma Musume Oguri Cap, Makeine Anna Yanami, then Kobeni, Misa Amane, Kokushibo, Ayanami Rei, Hu Tao, Sylphiette and "Smoking behind the supermarket"; see §6. Video files were skipped on purpose (user's rule): Hatsune Miku blue wink, Blue Archive, two Sylphiette files and the Roxy / Sylphiette pair that share a 244-frame background. The second batch (14 files) is the Mahiru to Roxy rose blur rows in the table. Two further files (Kaoruko blushing, Rikka maid fan spin) were not surveyed with `ref_scan.py` |
 
 ## 2. The ONGEKI series
 
@@ -88,11 +88,11 @@ Notes:
 - A static render keeps blink-variant layers visible all the time, so characters look like they wink. That is normal.
 - To compare two variants (for example aod and without-aod), `difflib` the two CAML files, stripping `id` and `targetId` first.
 
-## 6. The CAPlayground exports (nineteen files, 2026-12-30)
+## 6. The CAPlayground exports (thirty-three files, 2026-12-30)
 
-All nineteen are LayeredAnimation, which is CAPlayground's normal export. The gyro export that `template/` came from is the ParameterizedCA one. None of the nineteen has `wantsDeviceMotion`, parallax groups or a `Clownfish` bundle name, so they say nothing about gyro or depth.
+All thirty-three are LayeredAnimation, which is CAPlayground's normal export. The gyro export that `template/` came from is the ParameterizedCA one. None of the thirty-three has `wantsDeviceMotion`, parallax groups or a `Clownfish` bundle name, so they say nothing about gyro or depth.
 
-**How to recognise a CAPlayground export** (all nineteen match):
+**How to recognise a CAPlayground export** (all thirty-three match):
 - The Background `main.caml` starts with the CAPlayground banner comment (website `caplayground.vercel.app`), and `assets/Root_Layer.js` is its stock script template.
 - The carrier is Apple's WWDC 2022 wallpaper: identifier 7400, family `WWDC22`, screen class `390w-844h@3x~iphone`, three bundles (Background, Floating, Foreground), with the Foreground empty.
 - `Wallpaper.plist` has **no `productTypes` key**, so every iPhone lists it.
@@ -122,6 +122,21 @@ All nineteen are LayeredAnimation, which is CAPlayground's normal export. The gy
 | Genshin (Hu Tao) | 2.3 MB / about 52 MB | Two images only. The Background picture is scaled 3, 2.9, 2.9 and has a **40-second looping pan**; the Floating picture sits at y 1272 in Locked, 1293 in Unlock and 403 in Sleep (scale `undefined` in Locked, which I did not resolve) |
 | Mushoku Tensei (Sylphiette, green cloak) | 15.3 MB / about 82 MB | Seven 1125×1593 JPEGs in Background and two 1344×2912 PNGs in Floating, all moved, resized and rotated by state (102 values). No transitions, no loops |
 | Smoking behind the supermarket | 16.2 MB / about 121 MB | Background has four images and Floating eight (cut-outs named `shihou`, `shi`, `yan`, `shou`); 189 state values including opacity, with 48 spring transition elements. No loops |
+| Angel Next Door (Mahiru, fireworks) | 5.3 MB / about 42 MB | Six images and one colour layer in Floating; 45 state values (opacity, position, size, one rotation), 12 spring elements, a `colorSaturate` filter on one layer, two 3-second rotation loops |
+| Chainsaw Man (Makima, vermilion) | 7.5 MB / about 49 MB | Five images and a gradient layer; 78 state values (size, rotation, position), 24 springs, two loops (opacity over 8 s, `position.y` over 10 s) |
+| Cyberpunk Edgerunners (David and Lucy, moon) | 17.9 MB / about 91 MB | Two images and three colour layers in Background, four images in Floating; opacity, position and size per state, 24 springs, three loops (5, 6 and 20 s) |
+| Daniya 1 (portrait) | 23.8 MB / about 108 MB | Seven images across Background and Floating; 99 state values, 18 springs (Background only), one 1-second `position.y` loop |
+| Evangelion (Asuka, red sea) | 0.2 MB / about 1.4 MB | The smallest of all: one image and two colour layers, 18 values (position, size), no transitions, no loops |
+| Hatsune Miku (neon melody) | 23.8 MB / about 127 MB | Four images in Background, two in Floating; 84 values with rotations, 30 springs, two 10-second loops |
+| Kasane Teto (drill twintails) | 2.5 MB / about 32 MB | Ten images in Background and five in Floating; 99 values, 12 springs, three rotation loops (20 and 25 s) |
+| Mushoku Tensei (Eris, heart pose) | 18.5 MB / about 121 MB | Eleven images; 102 values (the same shape as the Sylphiette green-cloak file), 12 springs, no loops |
+| Mushoku Tensei (Roxy, blue glass) | 7.6 MB / about 94 MB | Two images behind **80 thin white stripes** (4×292 pt, opacity 0.15, `gaussianBlur` radius 10, `normalBlendMode`), moved by state: a frosted ribbed-glass effect built from plain colour layers (techniques.md D8). 24 springs, loops of 6 and 10 s |
+| Mushoku Tensei (Roxy, magic ripple) | 2.6 MB / about 19 MB | Six images; position and size per state in Floating, fades in Background, 6 springs, four rotation loops (10 and 20 s). Uploaded twice (identical bytes) |
+| Mushoku Tensei (Roxy, maid cat) | 11.3 MB / about 77 MB | Nine images; 78 values, no transitions, no loops |
+| Mushoku Tensei (Roxy, Migurdia) | 9.5 MB / about 62 MB | 14 images plus **two text layers** (12 pt and 99 pt) in Floating; 42 values, 6 springs, no loops. The only reference here that uses `CATextLayer` |
+| Mushoku Tensei (Roxy, purple flower) | 13.9 MB / about 88 MB | Five images, 54 values (position and size only), no transitions, no loops |
+| Mushoku Tensei (Roxy, rose blur) | 11.2 MB / about 145 MB | A blurred background (`gaussianBlur`) with a 20-second `position.y` loop, three images in Floating with 48 values, 12 springs, loops of 5, 10 and 15 s |
 
 
-Hatsune Miku (blue wink) is not in the table: it is a 50-frame video scrubbed by `zPosition`, so I skipped it. Techniques taken from the others are in `techniques.md`: A14 (park off-canvas, bring in by state), A15 (per-state full-image cross-fade), A16 (emitter switched by state), C11 (frame-sequence "video" layers) and C12 (a video scrubbed by the swipe through a `zPosition` ramp). The art in these files is other creators' work; use them to learn techniques only.
+
+Video files are not in the table (see above). Techniques taken from the others are in `techniques.md`: A14 (park off-canvas, bring in by state), A15 (per-state full-image cross-fade), A16 (emitter switched by state), C11 (frame-sequence "video" layers) and C12 (a video scrubbed by the swipe through a `zPosition` ramp). The art in these files is other creators' work; use them to learn techniques only.
