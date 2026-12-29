@@ -86,6 +86,8 @@ DEVICE_MODELS = {
 }
 # Devices every build is offered to by default. The layout constants were measured on the Duo; add your own phone with
 # PRODUCT_TYPES += ["iPhone19,2"] (or product_types("iPhone 18 Pro")) in the build script.
+# PRODUCT_TYPES = None writes no productTypes key at all, so every iPhone lists the wallpaper. All seven CAPlayground
+# examples we inspected do this. Untested for ParameterizedCA / Clownfish files on a device, so it is opt-in.
 PRODUCT_TYPES = ["iPhone19,4", "iPhone18,4", "iPhone18,3", "iPhone19,2"]   # Duo, Air, 17, 18 Pro
 
 
@@ -1129,7 +1131,10 @@ def package(caml, out_path, build_dir):
         # display's landscape came out scaled up by 951 / 669 (the portrait layout aspect-filled into the
         # landscape screen) on top of the landscape_* values
         wp["requiresLandscapeScaling"] = False
-    wp["productTypes"] = list(dict.fromkeys(wp.get("productTypes", []) + PRODUCT_TYPES))
+    if PRODUCT_TYPES is None:
+        wp.pop("productTypes", None)       # no device filter: offered to every iPhone (what the CAPlayground examples do)
+    else:
+        wp["productTypes"] = list(dict.fromkeys(wp.get("productTypes", []) + PRODUCT_TYPES))
     files[f"{bundle}/Wallpaper.plist"] = binplist(wp)
 
     ui_path = f"{contents}/com.apple.posterkit.provider.contents.userInfo"

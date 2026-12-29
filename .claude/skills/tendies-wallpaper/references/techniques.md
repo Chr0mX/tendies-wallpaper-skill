@@ -89,6 +89,15 @@ Several characters gather in the middle at Lock and, on Unlock, move apart along
 ### A11 Light / dark mode states ⚠️ (GBC-iPad)
 State names such as `Locked Light`, `Locked Dark`, `Unlock Light`, 6 states in all, with one base colour set each for light and dark. This is seen only in LayeredAnimation; whether ParameterizedCA supports it is unknown.
 
+### A14 Park layers off-canvas, bring them in by state 🔶 (Kaoruko Waguri)
+Every cut-out sits far outside the 390×844 canvas in the base layout. Each state then sets `position`, `transform.scale.xy` and `transform.rotation.z` for the layers it wants visible and parks the others. Locked shows a collage of eight layers at mixed scales (0.4 to 1.4) and slight tilts, with the other four parked; Unlock brings in one large and two small ones; Sleep one. In our pipeline the same thing is a `Stage` group per cut-out with `.state("position.x", ...)`, `.state("transform.scale.xy", ...)` and `.state("transform.rotation.z", ...)`. Park distance matters: with linear interpolation a layer parked 1500 pt away flies across the screen during the swipe (see A1 and the "short trip" rule in §P).
+
+### A15 Full-image cross-fade per state 🔶 (Rikka Takanashi)
+Each state shows a different full-screen illustration: the Floating images are stacked and each one's `opacity` state is 1 in the states where it shows and 0 elsewhere (positions change too). It is the cheapest state script, but each image is decoded in full (about 26 MB at 1739×3768); the file has six of them, about 160 MB in total. Ours would size each image to its display size times 3 and share one copy where two states use the same picture.
+
+### A16 Emitter switched by state 🔶 (Rikka Takanashi)
+The particle layer is on in Locked only: its `opacity` state is (1, 0, 0). The Home Screen and the always-on display are then free of moving particles, which matches the zero-loops-at-standby rule (§H1) for two of the three states.
+
 ---
 
 ## T. Transition as motion (zero loops at standby) ✅ (`build_tendies.py`, the Manosaba Duo version)
@@ -249,6 +258,9 @@ Place CGImage keyframes on the `contents` keyPath. XeleidScope used 390 JPGs, 6.
 
 ### C10 Window lights flickering 🔶 (Horoscope `building`)
 Switch irregularly between 0 and 1 on an `opacity` timeline, for example 77 values over 4 seconds, to imitate city lights.
+
+### C11 Frame-sequence "video" layers 🔶 (Frieren)
+A rigged character whose hair and braids are animated by 100-frame WebP sequences on a discrete `contents` animation (caml-syntax.md §3.4b). The rig is separate layers for body, coat, head, eyes, eyebrows and each braid, with 56 small looping animations (head sway, blink, braid lag) and three particle emitters (two in Background, one in Floating). It is the richest example we have of "character liveliness", and also the heaviest: 28 MB on disk, and if every frame were decoded at once about 1.9 GB (upper bound; we do not know how iOS loads the frames). Ours bans loops at standby (§H1), so this is a reference for the rig, not something to copy as is.
 
 ---
 
@@ -530,6 +542,7 @@ When measuring, the phone has to lie flat on the desk without moving, sitting on
 
 - **Memory**: the build prints the decoded size (width × height × 4). Arisu is about 77 MB, 36 images.
   Among the reference wallpapers, rosalia has a 7680×3268 image that alone is about 100 MB. The author also notes that models with less than 8 GB of memory should use the "better performance" version.
+- **Reference sizes (decoded images, upper bound)** 🔶: Mahiro Oyama about 22 MB, Fragrant Flower about 21 MB, Nazuna Nanakusa about 39 MB, Kaoruko Waguri about 50 MB, Rikka Takanashi about 160 MB, Frieren up to about 1.9 GB. They all ship as one version for every model, with no performance variant. We have not tested any of them on an iPhone 18 Pro.
 - **Performance version** 🔶: the same assets at a reduced resolution, for example 7680→2456 px (26 MB→6 MB) and 4961→1966 px (48 MB→6 MB). In our pipeline that amounts to setting `PPT` to 2. Offer it when the user reports stutter or crashes.
 - **No-AOD version** 🔶: changes only the layout of Sleep (position / size). The author explains that users who don't turn on AOD should choose this version to avoid animation bugs.
 - For now we ship only one version. Add a variant switch when the user needs it, for example a `--perf` argument that uses `PPT=2`.

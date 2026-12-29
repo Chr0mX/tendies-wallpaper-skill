@@ -78,6 +78,22 @@ class RegionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             k.product_types("iPhone 99")
 
+    def test_product_types_none_writes_no_filter(self):
+        saved = k.PRODUCT_TYPES
+        try:
+            for value, expect_key in ((None, False), (["iPhone19,2"], True)):
+                k.PRODUCT_TYPES = value
+                with tempfile.TemporaryDirectory() as d:
+                    out = build_tiny(d)
+                    z = zipfile.ZipFile(out)
+                    name = next(n for n in z.namelist() if n.endswith("Wallpaper.plist"))
+                    wp = plistlib.loads(z.read(name))
+                    self.assertEqual("productTypes" in wp, expect_key)
+                    if expect_key:
+                        self.assertIn("iPhone19,2", wp["productTypes"])
+        finally:
+            k.PRODUCT_TYPES = saved
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

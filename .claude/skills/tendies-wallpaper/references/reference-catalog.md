@@ -13,6 +13,7 @@ The reference files are other creators' work and are **not included in this repo
 | ONGEKI series collection (20 `.tendies.zip` files) | Akane-the-Angel, Arisu-DDA, Arisu-Radiance, Freedom Dive, Selector, Vocal Party, Territory-Battle, Parad_ox, Horoscope Express, XeleidScope and others |
 | Baidu Netdisk series (kept locally in `references/baidu/`, added to .gitignore) | 25 tendies (BanG Dream, Girls Band Cry, Bocchi the Rock!, Chou Kaguya-hime (超かぐや姫), FX-Fighter), with preview PNG / MP4 files and a version-notes txt |
 | One device-verified CAPlayground gyro export (ParameterizedCA) | Its PosterKit metadata is the source of `template/` |
+| Seven CAPlayground exports from the user (2026-12-30), all LayeredAnimation | Kaoruko Waguri, Rikka Takanashi (purple), The Fragrant Flower Blooms with Dignity, Frieren, Mahiro Oyama, Nazuna Nanakusa; see §6 |
 
 ## 2. The ONGEKI series
 
@@ -73,21 +74,39 @@ Transitions between states always use spring opacity animations, or change posit
 
 ## 5. Analysing a new reference file
 
-When the user gives a new .tendies, use the three scripts in `scripts/`. They read the zip in memory only, without extracting it or running anything from the reference file. Always run them with `python -I`, and write the output to a temporary folder:
+When the user gives a new .tendies, survey it with `scripts/ref_scan.py`. It reads the zip in memory only (size-capped), never extracts it and never runs anything from it. Always run it with `python -I`:
 
 ```bash
-# 1) Survey: one summary line per file, plus overall feature statistics (layer types, animation keyPaths, filters, emitters...)
-python -I scripts/ref_scan.py <OUT_DIR> <file.tendies | outer.zip | folder> ...
-#    also writes OUT_DIR/<label>.json (plists, image sizes, per-bundle statistics) and copies of OUT_DIR/<label>/*.caml
-
-# 2) Technique extraction: instances of every keyPath, dense value lists for blinks / flashes, blend modes, filters, emitters, state values, transitions
-python -I scripts/ref_techniques.py <OUT_DIR> > report.txt
-
-# 3) Static render: one row per file, in the order Locked | Unlock | Sleep (no animation is run, emitters are drawn as red circles, blend modes are approximated)
-python -I scripts/ref_render.py sheet.png 150 a.tendies "outer.zip::inner.tendies.zip" ...
+python -I scripts/ref_scan.py [--json out.json] a.tendies b.tendies ...
 ```
 
+It prints, per file: format (`LayeredAnimation` or `ParameterizedCA`), identifier and screen class, whether `productTypes` exists, version folders, whether the hidden `configurableOptions` plist is present, the tool signature (CAPlayground banner, `Root_Layer.js`, stock WWDC 2022 shell, AI-generated file names), and per `.ca` bundle: layer types, state keyPaths and counts, transition animations, layer animations and how many loop, filters, blend modes, emitters, parallax and property groups, and the images grouped by name with their sizes. The "decoded images" figure is width × height × 4 over every PNG, WebP and JPEG in the file. It is an upper bound for "everything decoded at once", not a measured memory use.
+
+Not in the repo: the earlier `ref_techniques.py` (per-keyPath instances, dense value lists) and `ref_render.py` (static render of Locked | Unlock | Sleep). If you need either, write it against the same in-memory reading approach.
+
 Notes:
-- `ref_render.py` hardcodes its font as `C:\Windows\Fonts\msjh.ttc`.
-- The static render keeps the blink-variant layers visible all the time, so every character looks like she is winking with one eye. That is normal.
-- To compare two variants (for example aod and without-aod), `difflib` the two CAML copies, stripping `id` and `targetId` before comparing.
+- A static render keeps blink-variant layers visible all the time, so characters look like they wink. That is normal.
+- To compare two variants (for example aod and without-aod), `difflib` the two CAML files, stripping `id` and `targetId` first.
+
+## 6. The CAPlayground exports (seven files, 2026-12-30)
+
+All seven are LayeredAnimation, which is CAPlayground's normal export. The gyro export that `template/` came from is the ParameterizedCA one. None of the seven has `wantsDeviceMotion`, parallax groups or a `Clownfish` bundle name, so they say nothing about gyro or depth.
+
+**How to recognise a CAPlayground export** (all seven match):
+- The Background `main.caml` starts with the CAPlayground banner comment (website `caplayground.vercel.app`), and `assets/Root_Layer.js` is its stock script template.
+- The carrier is Apple's WWDC 2022 wallpaper: identifier 7400, family `WWDC22`, screen class `390w-844h@3x~iphone`, three bundles (Background, Floating, Foreground), with the Foreground empty.
+- `Wallpaper.plist` has **no `productTypes` key**, so every iPhone lists it.
+- The descriptor sits under `versions/1/` (ours is `versions/0/`) and carries `RuntimeSnapshotMetadata-home/lock.plist`, which the system writes; the hidden `configurableOptions` plist is present.
+- `.DS_Store` files, so it was zipped with Finder on a Mac.
+- The root layer is 390×844 and each image layer is named after its file plus " 1".
+
+| Wallpaper | Size / decoded images | What it does |
+|---|---|---|
+| Kaoruko Waguri | 11.9 MB / about 50 MB | One AI-generated background (`Gemini_Generated_Image`). 12 cut-outs in Floating, parked off-canvas in the base layout. Locked, Unlock and Sleep each set position, scale and rotation (141 values in Floating) so a different arrangement shows per state: eight layers in Locked, three in Unlock, one in Sleep. No transitions, no loops |
+| Rikka Takanashi (purple) | 25.5 MB / about 160 MB | Six 1739×3768 images (one background, five in Floating) shown and hidden per state by opacity, with the default spring transition. A particle emitter is on in Locked only. One looping rotation |
+| The Fragrant Flower Blooms with Dignity | 2.7 MB / about 21 MB | Three JPEG backgrounds and five cut-outs. States move and resize layers and fade the backgrounds, with springs. Four loops (4 to 25 s) |
+| Frieren | 28 MB / up to about 1.9 GB if every frame were decoded | Rigged character: body, coat, eyes, eyebrows and head as separate layers, 56 looping animations, three particle emitters (two in Background, one in Floating), and five "video" layers made of 100 WebP frames each (§3.4 of caml-syntax.md). Almost no state values (6, all opacity) |
+| Mahiro Oyama | 1.6 MB / about 22 MB | Small: four background and two floating images, states move and resize layers, two 6-second rotations. No transitions |
+| Nazuna Nanakusa | 3.4 MB / about 39 MB | States also change `cornerRadius` and `zPosition`; 30 spring transition elements; three 6-second rotations in each of two bundles |
+
+Techniques taken from them are in `techniques.md`: A14 (park off-canvas, bring in by state), A15 (per-state full-image cross-fade), A16 (emitter switched by state) and C11 (frame-sequence "video" layers). The art in these files is other creators' work; use them to learn techniques only.

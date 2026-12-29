@@ -7,7 +7,7 @@ description: Complete workflow and technique library for making and modifying iO
 
 This skill collects knowledge from three sources:
 - What we verified on a real device while building Manosaba (Hiro / Ema), Suzushima Arisu, Hinata Chinatsu and two ports, plus the battery-drain numbers measured on the phone.
-- About 50 reference tendies supplied by the user, all taken apart and analysed.
+- About 50 reference tendies supplied by the user, all taken apart and analysed, plus seven CAPlayground exports (Dec 2026): all LayeredAnimation, so no gyro or depth examples.
 - The user's preferences and feedback.
 
 When making a new wallpaper, read this whole file first, then consult `references/` as needed:
@@ -16,7 +16,7 @@ When making a new wallpaper, read this whole file first, then consult `reference
 |---|---|
 | `references/techniques.md` | While designing and implementing. The technique library: motion, character liveliness, lighting, particles, state scripts, asset pipeline, performance; every item carries a verification status |
 | `references/caml-syntax.md` | When you need CAML the kit does not support yet (blend modes, filters, multiple animations, per-frame), or need to read someone else's CAML |
-| `references/reference-catalog.md` | When you want to see how a reference wallpaper does something, or need to analyse a new reference file. It holds the key points of each reference and how to use the analysis scripts |
+| `references/reference-catalog.md` | When you want to see how a reference wallpaper does something, or need to analyse a new reference file. It holds the key points of each reference, how to recognise a CAPlayground export, and how to survey a new file with `scripts/ref_scan.py` |
 
 Verification status markers (shared by all references files):
 - ✅ Verified on a real iPhone with our ParameterizedCA pipeline.
@@ -27,7 +27,7 @@ Verification status markers (shared by all references files):
 - Keep only one view.
 - `S` can be changed to a rectangle matching the screen's aspect ratio.
 - Measure the clock position from your own Lock Screen screenshot.
-- Make sure the device model is in `PRODUCT_TYPES` (look it up in `DEVICE_MODELS`, or use `product_types("iPhone 18 Pro")`). If it is missing, the wallpaper does not appear in PosterBoard at all.
+- Make sure the device model is in `PRODUCT_TYPES` (look it up in `DEVICE_MODELS`, or use `product_types("iPhone 18 Pro")`). If it is missing, the wallpaper does not appear in PosterBoard at all. `PRODUCT_TYPES = None` writes no `productTypes` key (what CAPlayground exports do), so every iPhone lists it; that is untested for ParameterizedCA files on a device, so it is opt-in.
 
 The iPhone Duo also has the iOS 27 **per-screen format** (§1), in which the cover screen, the inner screen in portrait and the inner screen in landscape can each be framed separately. Use it for new work; the example is Manosaba (`build_tendies.py`).
 
@@ -184,9 +184,11 @@ The iPhone Duo also has the iOS 27 **per-screen format** (§1), in which the cov
 | Category | Techniques |
 |---|---|
 | A State scripts | card cut-in swap ✅, curtain reveal ✅, AOD siesta ✅, background shifts by state ✅, tint by state ✅, clean-up of the Home Screen 🔶, chibi tile pattern as the Home Screen 🔶, AOD with only the logo / slogan 🔶, title slides out 🔶, characters step aside 🔶, light / dark mode states ⚠️ |
+| A State scripts (CAPlayground examples) | park cut-outs off-canvas and bring them in by state 🔶, per-state full-image cross-fade 🔶, emitter switched by state 🔶 |
 | A State scripts (cont.) | swap in another sprite as the Home Screen (greeting → leap) plus background focus pull ✅, day and night versions of the same scene as AOD ✅ |
 | T Transition as motion | two-speed slide out (the sword is faster than the person) ✅, shards burst out / fly in and settle ✅, background pushes in and pulls back ✅, sinking from the feet ✅, two people rising in AOD ✅, (1-u)² fade out first ✅, bulge mid-way with the ends unchanged (scaling by two cancelling layers) ✅, flying in one after another (two copies with an opacity hand-off) ✅ |
 | B Character liveliness | ⚡ The following are looping animations and are disabled by default: floating and breathing ✅, sway anchored at the feet ✅, blink / one-eye blink variants 🔶 (official story sprites come with closed-eye faces ✅), mouth-shape timeline 🔶, pose switching 🔶, bone-rigging parts 🔶 (cutting out a wave from the wrist ✅), upper-body anchored sway 🔶 |
+| C Ambient motion (CAPlayground) | frame-sequence "video" layers from WebP frames 🔶 (heavy; see C11) |
 | C Ambient motion | ⚡ The following are looping animations and are disabled by default: pendulum of props on strings ✅, falling confetti ✅, drifting jelly stars ✅, rising Zzz ✅, light dust particles ✅, feather Z-shaped path 🔶, edge rectangle emitter 🔶, stacked page-flip animation 🔶, per-frame `contents` 🔶, window lights flickering 🔶 |
 | D Lighting | spotlight and swinging beam ✅, light ring at the feet ✅, rim light / ambient light (alpha_glow) ✅, vignette ✅, dimming for sleep ✅, blend modes (lighten / overlay / multiply / saturation) 🔶, Gaussian-blur shadow 🔶, lightning script 🔶 |
 | E Depth gyro | foreground / background layering and the parallax amount ✅, set occlusion reveal ✅, nested opacity squared fade ✅, scale-pop from the feet ✅, instant switch with the `hidden` state ✅, opacity outside 0–1 is clamped ✅, pausing animations with the `speed` state ✅ (jumps around mid-transition) |

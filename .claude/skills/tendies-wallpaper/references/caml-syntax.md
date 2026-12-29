@@ -57,6 +57,7 @@ descriptors/<UUID>/                         ← every directory level inside the
 
 - The three `.ca` bundles each have a complete layer tree and states: Background (below the clock), Floating (above the clock) and Foreground. The Foreground in the reference wallpapers is always empty.
 - **It loses gyro on iOS 27, so we don't use it.** When reading a reference, just map its Background / Floating to the `BACKGROUND` / `FLOATING` groups under our root.
+- CAPlayground exports use the stock WWDC 2022 carrier (id 7400, `390w-844h@3x~iphone`), write no `productTypes`, and put the descriptor under `versions/1/`; the recognition checklist is in reference-catalog.md §6.
 - CAPlayground canvas sizes vary:
   - Phone ones are commonly 1216×2160, 2000×3840, 1900×3840, or use 390×844 coordinates directly.
   - iPad versions use a square: 3176², 5435², 7680².
@@ -139,6 +140,23 @@ CAPlayground writes the first animation as `<animation key="animation-0">`, and 
 </animations>
 ```
 XeleidScope used 390 frames and the file is 292 MB, which is far too heavy. Animations with only a few frames can use stacked-layer page flipping instead (techniques C8).
+
+### 3.4b CAPlayground "video" layers 🔶 (Frieren)
+CAPlayground can turn an image sequence into a layer that steps through the frames. In the CAML it is a normal layer with extra attributes and a discrete `contents` animation:
+```xml
+<CALayer name="Right Braid Full" ... caplayFrameExtension=".webp" caplaySyncWWithState="0" caplaySyncStateFrameMode="{}">
+  <contents type="CGImage" src="assets/HairVideo_RightBraidFull_0.webp"/>
+  <animations>
+    <animation type="CAKeyframeAnimation" calculationMode="discrete" keyPath="contents" beginTime="1e-100" duration="4"
+               removedOnCompletion="0" repeatCount="inf" repeatDuration="0" speed="1" timeOffset="0" autoreverses="0">
+      <values><CGImage src="assets/HairVideo_RightBraidFull_0.webp"/> ... 100 frames ...</values>
+    </animation>
+  </animations>
+</CALayer>
+```
+- The frames are **WebP**, 20 to 90 KB each, 100 frames over 4 seconds (25 fps). The reference loads them from `assets/`; we have not tried WebP, or `calculationMode="discrete"`, in our pipeline.
+- Frieren has five such layers, so the zip is 28 MB but the decoded size is large (reference-catalog.md §6).
+- Same standby cost as any other loop (techniques.md §H1).
 
 ### 3.5 Dense value lists to imitate stepping 🔶
 The reference wallpapers don't use keyTimes. They use "lots of 0s and a few 1s" with linear to make blinks or lightning; for example `blink` is 140 values over 2 seconds with autoreverse, and only the last 6 are 1. The effect is the same, but the file is long-winded; we use keyTimes instead.
@@ -293,6 +311,12 @@ Selector's star rain:
 - States address layers by `targetId` (the layer id), not by name.
 - The state names are `Locked` / `Unlock` / `Sleep`. GBC-iPad also has light and dark versions such as `Locked Light` and `Locked Dark`.
 - A transition is a spring animation played after the state is reached (CAPlayground's defaults are mass 2, stiffness 300, damping 50, 0.8 seconds); it does **not** follow the progress of the finger's swipe. This is fundamentally different from ParameterizedCA's linear interpolation. When bringing a reference wallpaper's design over, recheck the in-between frames.
+
+### 7.1 Extra things the CAPlayground examples do with states 🔶
+- State keyPaths seen beyond ours: `bounds.size.width`, `bounds.size.height`, `cornerRadius`, `zPosition`, plus `position`, `transform.scale.xy`, `transform.rotation.z` and `opacity`. All are LayeredAnimation and say nothing about ParameterizedCA.
+- A state can switch a **particle emitter** on and off through its `opacity` (Rikka: on in Locked, off in Unlock and Sleep).
+- Transitions are optional. Kaoruko and Mahiro define none at all; Rikka, Nazuna and Fragrant Flower define `CASpringAnimation` transitions (we checked the keyPath and spring values only on Rikka: `opacity`, damping 50, mass 2, stiffness 300, 0.8 s). What iOS does for a state with no transition element has not been observed by us.
+- `<LKStateSetValue>` values can be typed `integer` or `real`; CAPlayground also writes `value="undefined"` for a keyPath it never set for that state (seen on `transform.scale.xy`). Its meaning is unconfirmed; we assume it means "no value".
 
 ## 8. `tendies_kit` API cross-reference
 

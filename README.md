@@ -33,6 +33,8 @@ build_chinatsu.py                   example 3: ONGEKI Hinata Chinatsu "school co
 duo_screens_probe.py                probe wallpaper for the Duo per-screen format (coordinate grid, per-screen markers, depth colour bands)
 perf_probe.py                       battery-drain test package (built on Chinatsu, with variants of different ways to stop animations)
 test_region.py                      regional-settings checks (see "Region and time" below)
+test_ref_scan.py                    checks for scripts/ref_scan.py
+scripts/ref_scan.py                 surveys a reference .tendies (format, device filter, layers, states, memory) without extracting it
 ```
 
 Everything generated at build time goes into `out/` (`<name>.tendies`, `out/preview/<name>/`, `out/build/<name>/`) and is not committed. Local tools (Real-ESRGAN and so on) go in `tools/`, also not committed.
