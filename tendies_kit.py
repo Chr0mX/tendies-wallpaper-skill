@@ -12,6 +12,7 @@ tendies_kit — shared engine for AirCard .tendies lock-screen wallpapers on the
 * preview renderer that composites BACKGROUND, clock and FLOATING per posture
 """
 import copy
+import datetime
 import hashlib
 import math
 import os
@@ -30,13 +31,127 @@ from PIL import Image, ImageDraw, ImageFilter, ImageEnhance, ImageFont
 TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "template")
 REF_UUID = "99990000-0000-0000-0000-000000000000"
 WALLPAPER_DIR = "7400.WWDC_2022-390w-844h@3x~iphone.wallpaper"
-PRODUCT_TYPES = ["iPhone19,4", "iPhone18,4"]   # iPhone Duo, iPhone Air
+# Apple product-type identifiers (the `productTypes` filter in Wallpaper.plist decides which devices list the wallpaper in PosterBoard).
+# A phone whose identifier is missing from the list does not show the wallpaper at all.
+DEVICE_MODELS = {
+    "iPhone19,4": "iPhone Duo",
+    "iPhone19,3": "iPhone 18 Pro Max",
+    "iPhone19,7": "iPhone 18 Pro Max",
+    "iPhone19,2": "iPhone 18 Pro",
+    "iPhone18,5": "iPhone 17e",
+    "iPhone18,4": "iPhone Air",
+    "iPhone18,2": "iPhone 17 Pro Max",
+    "iPhone18,1": "iPhone 17 Pro",
+    "iPhone18,3": "iPhone 17",
+    "iPhone17,5": "iPhone 16e",
+    "iPhone17,2": "iPhone 16 Pro Max",
+    "iPhone17,1": "iPhone 16 Pro",
+    "iPhone17,4": "iPhone 16 Plus",
+    "iPhone17,3": "iPhone 16",
+    "iPhone16,2": "iPhone 15 Pro Max",
+    "iPhone16,1": "iPhone 15 Pro",
+    "iPhone15,5": "iPhone 15 Plus",
+    "iPhone15,4": "iPhone 15",
+    "iPhone15,3": "iPhone 14 Pro Max",
+    "iPhone15,2": "iPhone 14 Pro",
+    "iPhone14,8": "iPhone 14 Plus",
+    "iPhone14,7": "iPhone 14",
+    "iPhone14,6": "iPhone SE (3rd generation)",
+    "iPhone14,3": "iPhone 13 Pro Max",
+    "iPhone14,2": "iPhone 13 Pro",
+    "iPhone14,5": "iPhone 13",
+    "iPhone14,4": "iPhone 13 mini",
+    "iPhone13,4": "iPhone 12 Pro Max",
+    "iPhone13,3": "iPhone 12 Pro",
+    "iPhone13,2": "iPhone 12",
+    "iPhone13,1": "iPhone 12 mini",
+    "iPhone12,8": "iPhone SE (2nd generation)",
+    "iPhone12,5": "iPhone 11 Pro Max",
+    "iPhone12,3": "iPhone 11 Pro",
+    "iPhone12,1": "iPhone 11",
+    "iPhone11,8": "iPhone XR",
+    "iPhone11,4": "iPhone XS Max",
+    "iPhone11,6": "iPhone XS Max",
+    "iPhone11,2": "iPhone XS",
+    "iPhone10,3": "iPhone X",
+    "iPhone10,6": "iPhone X",
+    "iPhone10,2": "iPhone 8 Plus",
+    "iPhone10,5": "iPhone 8 Plus",
+    "iPhone10,1": "iPhone 8",
+    "iPhone10,4": "iPhone 8",
+    "iPhone9,2": "iPhone 7 Plus",
+    "iPhone9,4": "iPhone 7 Plus",
+    "iPhone9,1": "iPhone 7",
+    "iPhone9,3": "iPhone 7",
+}
+# Devices every build is offered to by default. The layout constants were measured on the Duo; add your own phone with
+# PRODUCT_TYPES += ["iPhone19,2"] (or product_types("iPhone 18 Pro")) in the build script.
+PRODUCT_TYPES = ["iPhone19,4", "iPhone18,4", "iPhone18,3", "iPhone19,2"]   # Duo, Air, 17, 18 Pro
+
+
+def product_types(*names):
+    """Identifiers for model names, e.g. product_types("iPhone 18 Pro Max") -> ["iPhone19,3", "iPhone19,7"]."""
+    out = [k for n in names for k, v in DEVICE_MODELS.items() if v == n]
+    missing = [n for n in names if n not in DEVICE_MODELS.values()]
+    if missing:
+        raise ValueError("unknown model name(s): %s" % ", ".join(missing))
+    return out
 CLOCK_FONT = r"C:\Windows\Fonts\bahnschrift.ttf"
 LABEL_FONT = r"C:\Windows\Fonts\msjh.ttc"
 
 S = 890.0          # square root canvas (pt) == inner display long side
 C = S / 2
 PPT = 3.0          # target pixels per point (@3x)
+
+# Regional settings.
+# What the repository controls: only the *preview mock* clock/date below (preview_clock_text) and the
+# PosterKit title-style flag alternateDateEnabled (an extra calendar line under the date, e.g. Chinese lunar),
+# which package() sets from here. timeNumberingSystem is left null, as in every shipped template, which means
+# "follow iOS"; no other value has been verified on a device, so package() refuses to write one.
+# What iOS controls on the phone, and the .tendies cannot change: the real clock and date text, the time zone
+# (Settings > General > Date & Time), 12/24-hour (the 24-Hour Time switch there), language, region and date
+# order (Settings > General > Language & Region) and the primary calendar.
+REGION = dict(
+    timezone="Asia/Singapore",          # IANA zone for the preview mock (Windows needs `pip install tzdata`)
+    locale="en_SG",                     # informational; iOS decides the real formats
+    hour_cycle=12,                      # preview mock only: 12 -> "9:41", 24 -> "09:41"
+    preview_date_order="dmy",           # preview mock only: "dmy" -> "Wed 28 Oct", "mdy" -> "Wed Oct 28"
+    preview_sample=(2026, 10, 28, 9, 41),   # a fixed local wall-clock instant (Wed), so previews stay reproducible
+    alternate_date=False,               # PosterKit alternateDateEnabled; False = Gregorian date line only
+    time_numbering_system=None,         # None = follow iOS (only verified value)
+)
+
+
+def validate_region(region=None):
+    """Fail early on a REGION the kit cannot honour. Returns the resolved tzinfo."""
+    r = region or REGION
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(r["timezone"])
+    except Exception as e:  # ZoneInfoNotFoundError, ValueError, ImportError
+        raise ValueError(f"REGION timezone {r['timezone']!r} is not a usable IANA zone here "
+                         f"(on Windows run: pip install tzdata)") from e
+    if r["hour_cycle"] not in (12, 24):
+        raise ValueError("REGION hour_cycle must be 12 or 24")
+    if r["preview_date_order"] not in ("dmy", "mdy"):
+        raise ValueError('REGION preview_date_order must be "dmy" or "mdy"')
+    if r["time_numbering_system"] is not None:
+        raise ValueError("REGION time_numbering_system: only None (follow iOS) is verified; refusing to write "
+                         f"{r['time_numbering_system']!r} into the descriptor")
+    return tz
+
+
+def preview_clock_text(region=None):
+    """(time, date) strings for the mock lock-screen clock drawn in previews. Preview only: the real clock is
+    drawn by iOS from the phone's own settings. English weekday/month abbreviations."""
+    r = region or REGION
+    tz = validate_region(r)
+    y, mo, d, h, mi = r["preview_sample"]
+    dt = datetime.datetime(y, mo, d, h, mi, tzinfo=tz)
+    time_txt = f"{dt.hour % 12 or 12}:{dt.minute:02d}" if r["hour_cycle"] == 12 else f"{dt.hour:02d}:{dt.minute:02d}"
+    wk, mon = dt.strftime("%a"), dt.strftime("%b")
+    date_txt = f"{wk} {dt.day} {mon}" if r["preview_date_order"] == "dmy" else f"{wk} {mon} {dt.day}"
+    return time_txt, date_txt
 
 VIEWS = {          # name: (crop rect in root pt (x0, y0, x1, y1), device size in pt)
     "folded":           ((C - S * 466 / 678 / 2, 0, C + S * 466 / 678 / 2, S), (466, 678)),
@@ -534,15 +649,16 @@ def with_clock(img, view, alpha, stretch=0.0):
     W, H = img.size
     bw, bh = int((x1 - x0) * W), int((b - t) * H)
     big = ImageFont.truetype(CLOCK_FONT, 220)
+    time_txt, date_txt = preview_clock_text()
     glyphs = Image.new("L", (1000, 320), 0)
-    ImageDraw.Draw(glyphs).text((10, 10), "9:41", font=big, fill=255)
+    ImageDraw.Draw(glyphs).text((10, 10), time_txt, font=big, fill=255)
     glyphs = glyphs.crop(glyphs.getbbox()).resize((bw, bh), Image.LANCZOS)  # stretched like the tall clock
     ink = Image.new("RGBA", (bw, bh), (255, 255, 255, 255))
     ink.putalpha(glyphs.point(lambda v: int(v * 0.92 * alpha)))
     out = img.convert("RGBA")
     out.alpha_composite(ink, (int(x0 * W), int(t * H)))
     small = ImageFont.truetype(CLOCK_FONT, max(8, int(H * 0.03)))
-    ImageDraw.Draw(out).text(((x0 + x1) / 2 * W, t * H - H * 0.014), "Wed Oct 28", font=small,
+    ImageDraw.Draw(out).text(((x0 + x1) / 2 * W, t * H - H * 0.014), date_txt, font=small,
                              fill=(255, 255, 255, int(235 * alpha)), anchor="ms")
     return out
 
@@ -550,14 +666,14 @@ def with_clock(img, view, alpha, stretch=0.0):
 
 
 def make_previews(root, preview_dir, names):
-    """names: display name per state, e.g. {"lock": "鎖定 Hiro", "home": "主畫面 Ema", "sleep": "待機 AOD・Duo"}."""
+    """names: display name per state, e.g. {"lock": "Lock: Hiro", "home": "Home: Ema", "sleep": "Sleep (AOD): Duo"}."""
     os.makedirs(preview_dir, exist_ok=True)
     k = 1.0
-    view_names = {"folded": "闔上（外螢幕）", "unfolded_portrait": "打開・直向", "unfolded_landscape": "打開・橫向"}
-    rows = [(f"{names['lock']}・你的時鐘（景深：角色在時鐘前）", "lock", 1.0, 0.0, (0, 0), True),
-            (f"{names['lock']}・陀螺儀極限傾斜（檢查邊緣）", "lock", 1.0, 0.0, (-1, 1), True),
+    view_names = {"folded": "Folded (cover screen)", "unfolded_portrait": "Unfolded, portrait", "unfolded_landscape": "Unfolded, landscape"}
+    rows = [(f"{names['lock']} | your clock (depth: character in front of the clock)", "lock", 1.0, 0.0, (0, 0), True),
+            (f"{names['lock']} | gyro at its tilt limit (check the edges)", "lock", 1.0, 0.0, (-1, 1), True),
             (names["home"], "home", 0.0, 0.0, (0, 0), True),
-            (f"{names['sleep']}（無景深，時鐘在最上層）", "sleep", 1.0, 0.0, (0, 0), False)]
+            (f"{names['sleep']} (no depth, clock on top)", "sleep", 1.0, 0.0, (0, 0), False)]
     tiles = [posture_views(root, 1.2, state_values(root, {st: 1.0}), k, ca, stretch, tilt, depth)
              for _, st, ca, stretch, tilt, depth in rows]
     for st in STATES:
@@ -572,7 +688,7 @@ def make_previews(root, preview_dir, names):
     for (label, *_), row in zip(rows, tiles):
         x = pad
         for i, (v, im) in enumerate(zip(VIEWS, row)):
-            d.text((x, y + 6), f"{label}｜{view_names[v]}", fill=(235, 220, 230), font=font)
+            d.text((x, y + 6), f"{label} | {view_names[v]}", fill=(235, 220, 230), font=font)
             sheet.paste(im, (x, y + lab))
             x += colw[i] + pad
         y += max(im.height for im in row) + lab + pad
@@ -673,7 +789,7 @@ DUO_VIEWS = {
     "inner_portrait": ("inner", False, (2007, 2853), (-458, 460, 369, 1155)),
     "inner_landscape": ("inner", True, (2853, 2007), (-486, 474, -57, 774)),
 }
-DUO_VIEW_NAMES = {"cover": "外螢幕", "inner_portrait": "內・直", "inner_landscape": "內・橫"}
+DUO_VIEW_NAMES = {"cover": "Cover screen", "inner_portrait": "Inner, portrait", "inner_landscape": "Inner, landscape"}
 
 
 def duo_tree(name):
@@ -773,7 +889,7 @@ def duo_view(screens, posture, mix, k, clock_alpha=1.0, tilt=(0.0, 0.0), depth=T
             return base
         bw, bh = int((cx1 - cx0) * k), int((cy1 - cy0) * k)
         glyphs = Image.new("L", (1000, 320), 0)
-        ImageDraw.Draw(glyphs).text((10, 10), "9:41", font=ImageFont.truetype(CLOCK_FONT, 220), fill=255)
+        ImageDraw.Draw(glyphs).text((10, 10), preview_clock_text()[0], font=ImageFont.truetype(CLOCK_FONT, 220), fill=255)
         glyphs = glyphs.crop(glyphs.getbbox()).resize((bw, bh), Image.LANCZOS)
         at = (int((w / 2 + cx0) * k), int((h / 2 - cy1) * k))
         behind = np.asarray(base.convert("L").crop((at[0], at[1], at[0] + bw, at[1] + bh)))
@@ -868,8 +984,8 @@ def make_duo_previews(screens, preview_dir, names, k=0.22):
     """States x postures sheet, Lock->Home and Lock->Sleep transition strips, and the luminance per state."""
     os.makedirs(preview_dir, exist_ok=True)
     font = ImageFont.truetype(LABEL_FONT, 20)
-    rows = [(f"{names['lock']}・景深", {"lock": 1.0}, 1.0, (0, 0), True),
-            (f"{names['lock']}・傾斜", {"lock": 1.0}, 1.0, (-1, 1), True),
+    rows = [(f"{names['lock']} | depth", {"lock": 1.0}, 1.0, (0, 0), True),
+            (f"{names['lock']} | tilt", {"lock": 1.0}, 1.0, (-1, 1), True),
             (names["home"], {"home": 1.0}, 0.0, (0, 0), True),
             (names["sleep"], {"sleep": 1.0}, 1.0, (0, 0), False)]
 
@@ -890,7 +1006,7 @@ def make_duo_previews(screens, preview_dir, names, k=0.22):
         out.save(path)
 
     tiles = [[duo_view(screens, p, mix, k, ca, tilt, depth) for p in DUO_VIEWS] for _, mix, ca, tilt, depth in rows]
-    sheet(tiles, [[f"{r[0]}｜{DUO_VIEW_NAMES[p]}" for p in DUO_VIEWS] for r in rows],
+    sheet(tiles, [[f"{r[0]} | {DUO_VIEW_NAMES[p]}" for p in DUO_VIEWS] for r in rows],
           os.path.join(preview_dir, "states_x_postures.png"))
     for a, b in (("lock", "home"), ("lock", "sleep")):
         us = [i / 5 for i in range(6)]
@@ -1029,6 +1145,15 @@ def package(caml, out_path, build_dir):
     objects[gallery["identifier"].data] = gallery_uuid
     objects[gallery["descriptorIdentifier"].data] = f"{ident}.DYNAMIC"
     files[meta_path] = binplist(meta)
+
+    # regional flags in the PosterKit title style (the clock text itself is drawn by iOS, see REGION)
+    validate_region()
+    ts_path = f"{version}/com.apple.posterkit.provider.instance.titleStyleConfiguration.plist"
+    ts = plistlib.loads(files[ts_path])
+    _, ts_root = keyed(ts)
+    ts_root["alternateDateEnabled"] = bool(REGION["alternate_date"])
+    assert ts_root["timeNumberingSystem"] == plistlib.UID(0), "timeNumberingSystem must stay null (follow iOS)"
+    files[ts_path] = binplist(ts)
 
     # depth + motion switches. The options file is dot-prefixed: the importer must keep hidden files
     # (AirCard Depth Test does; stock AirCard drops them).

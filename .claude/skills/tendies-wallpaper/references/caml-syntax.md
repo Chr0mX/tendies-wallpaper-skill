@@ -1,38 +1,38 @@
-# CAML 與 tendies 格式速查
+# CAML and .tendies format cheat sheet
 
-本檔的片段都抄自實際檔案：我們建置的 `Suzushima-Arisu-Fold.tendies`，以及參考作品。
-- 🔶：只在參考作品（LayeredAnimation）裡出現過。
-- ✅：我們的 kit 會輸出、而且實機驗證過。
+Every snippet in this file is copied from real files: the `Suzushima-Arisu-Fold.tendies` we built, and the reference wallpapers.
+- 🔶: seen only in reference wallpapers (LayeredAnimation).
+- ✅: our kit emits it and it has been verified on a device.
 
-## 1. 封包結構
+## 1. Package structure
 
-### 1.1 我們的 ParameterizedCA ✅（由 `tendies_kit.package()` 產生）
+### 1.1 Our ParameterizedCA ✅ (produced by `tendies_kit.package()`)
 
 ```
-descriptors/<UUID>/                         ← zip 內每一層目錄都要有明確的 entry（Nugget 會數 descriptors/X/）
+descriptors/<UUID>/                         ← every directory level inside the zip needs an explicit entry (Nugget counts descriptors/X/)
   com.apple.posterkit.provider.descriptor.identifier
   com.apple.posterkit.provider.identifierURL.suggestionMetadata.plist
   com.apple.posterkit.role.identifier
   providerInfo.plist
   versions/0/
-    com.apple.posterkit.provider.instance.renderingConfiguration.plist      ← iOS 27 修復：開啟景深與動態效果
+    com.apple.posterkit.provider.instance.renderingConfiguration.plist      ← iOS 27 fix: turns on depth and motion effects
     com.apple.posterkit.provider.instance.complicationLayout.plist
     com.apple.posterkit.provider.instance.titleStyleConfiguration.plist
     supplements/0/com.apple.posterkit.provider.supplementURL.homescreenConfiguration.plist
     contents/
-      .com.apple.posterkit.provider.contents.configurableOptions.plist      ← 隱藏檔，存 preferredRenderingConfiguration
+      .com.apple.posterkit.provider.contents.configurableOptions.plist      ← hidden file, stores preferredRenderingConfiguration
       com.apple.posterkit.provider.contents.otherMetadata.plist
       com.apple.posterkit.provider.contents.userInfo
       7400.WWDC_2022-390w-844h@3x~iphone.wallpaper/
         Wallpaper.plist
-        <identity>.Clownfish_Gyro.ca/       ← 名稱裡必須有大小寫完全正確的 "Clownfish"
+        <identity>.Clownfish_Gyro.ca/       ← the name must contain "Clownfish" with exactly this capitalisation
           index.xml  (rootDocument = main.caml)
           main.caml
           assetManifest.caml
           assets/*.png
 ```
 
-`Wallpaper.plist`（我們的版本）：
+`Wallpaper.plist` (our version):
 ```python
 {'assets': {'lockAndHome': {'default': {'assetFileName': '727037.Clownfish_Gyro.ca', 'identifier': 7920,
                                         'name': 'Lavender', 'type': 'ParameterizedCA'}}},
@@ -42,10 +42,10 @@ descriptors/<UUID>/                         ← zip 內每一層目錄都要有�
  'name': 'Lavender'}
 ```
 
-- identity 和兩個 UUID 都從 CAML 加 PNG 的 SHA-256 推算。內容沒變，identity 就不會變，所以 identity 也能拿來快速判斷「重構後輸出有沒有改變」。
-- 只改外層檔名或 `family`，對 iOS 27 的景深檢查沒有任何作用。
+- The identity and the two UUIDs are all derived from the SHA-256 of the CAML plus the PNGs. If the content doesn't change, neither does the identity, so the identity can also be used to tell quickly whether "the output changed after a refactor".
+- Changing only the outer file name or `family` has no effect on iOS 27's depth check.
 
-### 1.2 LayeredAnimation 🔶（CAPlayground 匯出，參考作品幾乎都是）
+### 1.2 LayeredAnimation 🔶 (CAPlayground export; nearly all reference wallpapers)
 
 ```python
 {'assets': {'lockAndHome': {'default': {'type': 'LayeredAnimation', 'identifier': 7400, 'name': 'WWDC 2022',
@@ -55,17 +55,17 @@ descriptors/<UUID>/                         ← zip 內每一層目錄都要有�
  'family': 'WWDC22', 'logicalScreenClass': '390w-844h@3x~iphone', 'appearanceAware': False, 'identifier': 7400, 'version': 1}
 ```
 
-- 三個 `.ca` 各自有完整的圖層樹和狀態，分別是 Background（時鐘下）、Floating（時鐘上）、Foreground。參考作品的 Foreground 一律是空的。
-- **在 iOS 27 會失去 gyro，我們不用。** 讀參考時，把它的 Background／Floating 對應到我們 root 底下的 `BACKGROUND`／`FLOATING` 群組即可。
-- CAPlayground 的畫布尺寸各不相同：
-  - 手機常見 1216×2160、2000×3840、1900×3840，或直接用 390×844 的座標。
-  - iPad 版用正方形：3176²、5435²、7680²。
-  - root 一律 `geometryFlipped="0"`，y 軸向上，和我們一致。
+- The three `.ca` bundles each have a complete layer tree and states: Background (below the clock), Floating (above the clock) and Foreground. The Foreground in the reference wallpapers is always empty.
+- **It loses gyro on iOS 27, so we don't use it.** When reading a reference, just map its Background / Floating to the `BACKGROUND` / `FLOATING` groups under our root.
+- CAPlayground canvas sizes vary:
+  - Phone ones are commonly 1216×2160, 2000×3840, 1900×3840, or use 390×844 coordinates directly.
+  - iPad versions use a square: 3176², 5435², 7680².
+  - The root is always `geometryFlipped="0"` with the y axis pointing up, the same as ours.
 
-## 2. 圖層
+## 2. Layers
 
 ```xml
-<CALayer id="..." name="唯一名稱" bounds="0 0 W H" position="X Y" anchorPoint="0.5 1" zPosition="0"
+<CALayer id="..." name="unique name" bounds="0 0 W H" position="X Y" anchorPoint="0.5 1" zPosition="0"
          geometryFlipped="0" masksToBounds="0" opacity="1" transform.rotation.z="0.1"
          transform="rotate(5.7deg) scale(1.2, 1.2, 1)" backgroundColor="0.02 0.02 0.07" minificationFilter="trilinear"
          allowsEdgeAntialiasing="1" allowsGroupOpacity="1" contentsFormat="RGBA8" cornerCurve="circular">
@@ -75,49 +75,49 @@ descriptors/<UUID>/                         ← zip 內每一層目錄都要有�
 </CALayer>
 ```
 
-- `position` 是錨點在父層座標中的位置。
-- CAPlayground 的群組圖層常見 `bounds="0 0 0 0"`。子圖層照常繪製，只是群組本身沒有內容。
-- `kind="CATransformLayer"` 的群組不會壓平子層。我們把 gyro 的 parallax 都設在這種群組上。
-- `minificationFilter="trilinear"` 讓縮小的大圖不閃爍，用在大面積細紋理上，例如地板和布幕。
+- `position` is where the anchor point sits in the parent's coordinates.
+- CAPlayground group layers often have `bounds="0 0 0 0"`. The children are drawn as usual; the group itself just has no content.
+- A group with `kind="CATransformLayer"` does not flatten its children. We put all the gyro parallax on groups like this.
+- `minificationFilter="trilinear"` stops a shrunken large image from flickering; use it on large areas of fine texture, such as floors and curtains.
 
-## 3. 動畫
+## 3. Animations
 
-### 3.1 我們 kit 的輸出 ✅
+### 3.1 What our kit emits ✅
 ```xml
 <animations>
   <animation key="animation-0" type="CAKeyframeAnimation" keyPath="transform.rotation.z" autoreverses="1"
              beginTime="1e-100" duration="7" speed="1" removedOnCompletion="0" repeatCount="inf"
              repeatDuration="inf" calculationMode="linear" timingFunction="easeInEaseOut" timeOffset="2.5">
-    <keyTimes><real value="0"/> ... </keyTimes>          <!-- 有給 key_times 才會輸出 -->
+    <keyTimes><real value="0"/> ... </keyTimes>          <!-- only emitted when key_times is given -->
     <values><real value="-0.02"/><real value="0.02"/></values>
   </animation>
 </animations>
 ```
 
-- `beginTime="1e-100"` 加 `repeatCount/repeatDuration="inf"` 是無限循環的標準寫法。
-- `timeOffset` 用來錯開同類物件的相位。
-- 值的類型：
-  - `position` 用 `<CGPoint value="x y"/>`。
-  - `position.x`／`position.y` 用 `<integer>`：kit 會四捨五入，CAPlayground 也是這樣寫。
-  - 其他一律用 `<real>`。
-- `timingFunction` 對每一段關鍵影格都套用，例如 `easeInEaseOut`、`linear`、`easeOut`。
-- kit 已驗證會用到的 keyPath：
-  - `position`、`position.x`、`position.y`
-  - `transform.rotation.z`、`transform.scale`
+- `beginTime="1e-100"` plus `repeatCount/repeatDuration="inf"` is the standard way to write an endless loop.
+- `timeOffset` is used to stagger the phase of objects of the same kind.
+- Value types:
+  - `position` uses `<CGPoint value="x y"/>`.
+  - `position.x` / `position.y` use `<integer>`: the kit rounds them, and CAPlayground writes it the same way.
+  - Everything else uses `<real>`.
+- `timingFunction` is applied to every keyframe segment, for example `easeInEaseOut`, `linear`, `easeOut`.
+- keyPaths the kit is verified to use:
+  - `position`, `position.x`, `position.y`
+  - `transform.rotation.z`, `transform.scale`
   - `opacity`
 
-### 3.2 keyTimes 做「停頓 → 動作」🔶✅
-FX-Fighter 的看板 20 秒循環，前 98% 停住，最後 2% 滑動：
+### 3.2 Using keyTimes for "pause → move" 🔶✅
+FX-Fighter's signboard has a 20-second loop that holds still for the first 98% and slides in the last 2%:
 ```xml
 <animation ... keyPath="position.x" autoreverses="0" duration="20" calculationMode="linear" timingFunction="linear">
   <keyTimes><real value="0"/><real value="0.98"/><real value="1"/></keyTimes>
   <values><integer value="232"/><integer value="232"/><integer value="249"/></values>
 </animation>
 ```
-kit 的寫法是 `layer.animate("position.x", [232, 232, 249], 20, autoreverses=False, timing="linear", key_times=[0, .98, 1])`。我們的布偶小跳和爪印都用了 keyTimes（✅）。
+In the kit this is written `layer.animate("position.x", [232, 232, 249], 20, autoreverses=False, timing="linear", key_times=[0, .98, 1])`. Our mascot's little hop and the paw prints both use keyTimes (✅).
 
-### 3.3 單一圖層多個動畫 🔶
-CAPlayground 把第一個動畫寫成 `<animation key="animation-0">`，**之後的寫成 `<p key="animation-1">`、`<p key="animation-2">`**，屬性完全相同：
+### 3.3 Several animations on one layer 🔶
+CAPlayground writes the first animation as `<animation key="animation-0">`, and **the later ones as `<p key="animation-1">`, `<p key="animation-2">`**, with exactly the same attributes:
 ```xml
 <animations>
   <animation key="animation-0" type="CAKeyframeAnimation" keyPath="position.y" duration="3.6" ...>...</animation>
@@ -125,10 +125,10 @@ CAPlayground 把第一個動畫寫成 `<animation key="animation-0">`，**之後
   <p key="animation-2" type="CAKeyframeAnimation" keyPath="transform.rotation.z" duration="6" ...>...</p>
 </animations>
 ```
-- 參考作品大量使用，例如眨眼層同時有位移和透明度兩個動畫。
-- kit 目前每層只輸出一個動畫，改用巢狀圖層。要支援的話：把 `Layer.anim` 改成 list，`anim_xml` 對 i ≥ 1 改用 `<p key="animation-{i}">`。第一次使用要請使用者實機確認。
+- Reference wallpapers use this a lot; for example a blink layer has both a position and an opacity animation.
+- The kit currently emits only one animation per layer and uses nested layers instead. To support it: change `Layer.anim` into a list, and make `anim_xml` use `<p key="animation-{i}">` for i ≥ 1. The first time it is used, ask the user to confirm on the device.
 
-### 3.4 contents 逐幀 🔶
+### 3.4 Per-frame contents 🔶
 ```xml
 <contents><CGImage src="assets/0.jpg"/></contents>
 <animations>
@@ -138,12 +138,12 @@ CAPlayground 把第一個動畫寫成 `<animation key="animation-0">`，**之後
   </animation>
 </animations>
 ```
-XeleidScope 用了 390 張影格，檔案 292 MB，太重了。少量影格的動畫可以改用疊層翻頁（techniques C8）。
+XeleidScope used 390 frames and the file is 292 MB, which is far too heavy. Animations with only a few frames can use stacked-layer page flipping instead (techniques C8).
 
-### 3.5 密集值列表模擬步進 🔶
-參考作品沒有用 keyTimes，而是用「很多個 0 加幾個 1」配 linear 來做眨眼或閃電，例如 `blink` 是 140 個值、2 秒、autoreverse，只有最後 6 個是 1。效果相同但檔案冗長；我們改用 keyTimes。
+### 3.5 Dense value lists to imitate stepping 🔶
+The reference wallpapers don't use keyTimes. They use "lots of 0s and a few 1s" with linear to make blinks or lightning; for example `blink` is 140 values over 2 seconds with autoreverse, and only the last 6 are 1. The effect is the same, but the file is long-winded; we use keyTimes instead.
 
-## 4. 混合模式與濾鏡 🔶（kit 尚未支援）
+## 4. Blend modes and filters 🔶 (not supported by the kit yet)
 
 ```xml
 <CALayer name="Light Leak" ...>
@@ -155,23 +155,23 @@ XeleidScope 用了 390 張影格，檔案 292 MB，太重了。少量影格的�
 </CALayer>
 ```
 
-- 出現過的 `filter` 值：
-  - `normalBlendMode`、`lightenBlendMode`、`overlayBlendMode`、`multiplyBlendMode`
-  - `colorDodgeBlendMode`、`colorBurnBlendMode`、`saturationBlendMode`、`colorBlendMode`
-- 出現過的 `filters`：
-  - `gaussianBlur`（`inputRadius`）
-  - `colorHueRotate`（`inputAngle`，參考作品裡只見過 0）
-- 這兩個元素都放在 `<contents>` 前面。
-- kit 擴充方式：在 `Layer` 加 `blend` 和 `blur` 欄位，`layer_xml` 依欄位輸出上面兩段。預覽渲染器（`render`）不模擬混合模式，看預覽時要記得這一點。
+- `filter` values seen:
+  - `normalBlendMode`, `lightenBlendMode`, `overlayBlendMode`, `multiplyBlendMode`
+  - `colorDodgeBlendMode`, `colorBurnBlendMode`, `saturationBlendMode`, `colorBlendMode`
+- `filters` seen:
+  - `gaussianBlur` (`inputRadius`)
+  - `colorHueRotate` (`inputAngle`; only 0 has been seen in the references)
+- Both elements go before `<contents>`.
+- How to extend the kit: add `blend` and `blur` fields to `Layer`, and have `layer_xml` emit the two snippets above from those fields. The preview renderer (`render`) doesn't simulate blend modes, so keep that in mind when looking at previews.
 
-## 5. 粒子發射器
+## 5. Particle emitters
 
-### 5.1 kit 的輸出 ✅
-- 發射器是矩形，`emitterPosition` 在圖層中心，`emissionRange` 為 2π。
-- cell 屬性取自 `Layer.emitter["cells"]`，欄位包括：`name`、`img`、`birthRate`、`lifetime`、`lifetimeRange`、`velocity`、`velocityRange`、`scale`、`scaleRange`、`alphaSpeed`、`spinRange`、`color`、`alpha`。
+### 5.1 What the kit emits ✅
+- The emitter is a rectangle, `emitterPosition` is at the centre of the layer, and `emissionRange` is 2π.
+- Cell attributes are taken from `Layer.emitter["cells"]`, with the fields: `name`, `img`, `birthRate`, `lifetime`, `lifetimeRange`, `velocity`, `velocityRange`, `scale`, `scaleRange`, `alphaSpeed`, `spinRange`, `color`, `alpha`.
 
-### 5.2 參考作品的完整寫法 🔶
-Selector 的星雨：
+### 5.2 The reference wallpapers' full form 🔶
+Selector's star rain:
 ```xml
 <CAEmitterLayer name="Emitter" bounds="0 0 2000 3840" position="850 1920" speed="3"
                 emitterPosition="1150 4000" emitterSize="2000 86" emitterShape="rectangle" emitterMode="volume"
@@ -186,29 +186,29 @@ Selector 的星雨：
   </emitterCells>
 </CAEmitterLayer>
 ```
-- 可選的值：`emitterShape` 有 `point`、`rectangle`；`emitterMode` 有 `volume`、`surface`、`outline`；`renderMode` 有 `unordered`、`additive`。
-- 圖層的 `speed` 會加快整個發射器的時間。
-- `emissionLongitude` 是在 xy 平面上的角度，-π/2 表示往下（y 軸向上）。
+- Possible values: `emitterShape` is `point` or `rectangle`; `emitterMode` is `volume`, `surface` or `outline`; `renderMode` is `unordered` or `additive`.
+- The layer's `speed` speeds up the whole emitter's time.
+- `emissionLongitude` is an angle in the xy plane; -π/2 means downward (the y axis points up).
 
-## 6. ParameterizedCA 的 root `<style>` ✅
+## 6. The ParameterizedCA root `<style>` ✅
 
 ```xml
 <style>
   <wallpaperBackgroundAssetNames type="NSArray"/>
   <wallpaperFloatingAssetNames type="NSArray"/>
   <wallpaperParallaxGroups type="NSArray">
-    <NSDictionary>                                   <!-- 每個圖層的 x、y 各一筆 -->
+    <NSDictionary>                                   <!-- one entry each for x and y, per layer -->
       <axis type="string" value="x"/>
       <image type="string" value="null"/>
       <keyPath type="string" value="transform.translation.x"/>
       <layerName type="string" value="Backdrop Parallax"/>
       <mapMaxTo type="integer" value="6"/><mapMinTo type="integer" value="-6"/>
       <title type="string" value="Gyro"/>
-      <view type="string" value="Background"/>       <!-- Background 或 Floating，依所屬頂層群組 -->
+      <view type="string" value="Background"/>       <!-- Background or Floating, depending on the top-level group it belongs to -->
     </NSDictionary>
   </wallpaperParallaxGroups>
   <wallpaperPropertyGroups type="NSArray">
-    <NSDictionary>                                   <!-- 每個 (圖層, keyPath) 狀態一筆 -->
+    <NSDictionary>                                   <!-- one entry per (layer, keyPath) state -->
       <image type="null"/>
       <keyPath type="string" value="opacity"/>
       <layerName type="string" value="Set Glow"/>
@@ -219,29 +219,29 @@ Selector 的星雨：
 </style>
 ```
 
-- 圖層是**用名稱比對**的，所以名稱必須唯一。
-- 已實機驗證的狀態 keyPath：`opacity`、`position.x`、`position.y`、`transform.scale.xy`、`transform.rotation.z`（千夏的手、FX 的漩渦），以及：
-  - `speed`：設 0 會暫停底下的循環動畫，但轉場途中會亂跳（techniques.md E8）。
-  - `hidden`：內插出來的中間值只要不是 0 就算隱藏（E6）。
-- `opacity` 的狀態值超過 1 會被截斷成 1（E7）。
-- 參考作品（LayeredAnimation）還用過以下 keyPath，在 ParameterizedCA 中 ⚠️ 未驗證：
-  - `bounds.size.width`／`bounds.size.height`
+- Layers are **matched by name**, so names must be unique.
+- State keyPaths verified on a device: `opacity`, `position.x`, `position.y`, `transform.scale.xy`, `transform.rotation.z` (Chinatsu's hand, FX's whirlpool), and also:
+  - `speed`: setting it to 0 pauses the looping animations underneath, but it jumps around mid-transition (techniques.md E8).
+  - `hidden`: an interpolated in-between value counts as hidden as long as it isn't 0 (E6).
+- An `opacity` state value above 1 is clamped to 1 (E7).
+- Reference wallpapers (LayeredAnimation) also use the keyPaths below, which are ⚠️ unverified in ParameterizedCA:
+  - `bounds.size.width` / `bounds.size.height`
   - `zPosition`
   - `backgroundColor`
   - `cornerRadius`
-- kit 可以輸出靜態的 `zPosition` 和 `sublayerTransform`（`Layer(z=..., sublayer="perspective(1250)")`）。Apple 的 Duo 桌布用它們做「AOD 時整個場景往後退」的 3D 效果；我們還沒在實機驗證 ⚠️。
+- The kit can emit a static `zPosition` and `sublayerTransform` (`Layer(z=..., sublayer="perspective(1250)")`). Apple's Duo wallpapers use them for a 3D effect where "the whole scene pulls back in AOD"; we haven't verified it on a device ⚠️.
 
-### 6.1 Duo 分螢幕格式的 `<style>` ✅（`duo_caml`）
+### 6.1 The `<style>` of the Duo per-screen format ✅ (`duo_caml`)
 
 ```xml
 <style>
   <wallpapers type="NSArray">
-    <NSDictionary>                                   <!-- 外螢幕；第二個字典是 Inner Display（ONE） -->
+    <NSDictionary>                                   <!-- cover screen; the second dictionary is the Inner Display (ONE) -->
       <backgroundAssetNames type="NSArray"/>
       <backgroundLayerName type="string" value="BACKGROUND TWO"/>
-      <backgroundParallaxGroups type="NSArray"> ...格式同 wallpaperParallaxGroups... </backgroundParallaxGroups>
+      <backgroundParallaxGroups type="NSArray"> ...same format as wallpaperParallaxGroups... </backgroundParallaxGroups>
       <backgroundPropertyGroups type="NSArray">
-        <NSDictionary>                               <!-- 沒有 view 鍵；值分直向、橫向 -->
+        <NSDictionary>                               <!-- no view key; values split into portrait and landscape -->
           <keyPath type="string" value="opacity"/>
           <landscape_home type="real" value="0"/><landscape_lock type="real" value="0.24"/><landscape_sleep type="real" value="0.1"/>
           <layerName type="string" value="Tint Hiro TWO"/>
@@ -264,53 +264,53 @@ Selector 的星雨：
 </style>
 ```
 
-- 螢幕資訊的數值照抄 Apple 原檔（`DUO_SCREENS`）。`pixelSquareWithoutParallax` 3489 是內螢幕對角線的像素長。
-- parallax 字典沿用舊格式（含 `view` 鍵），實機可用。
-- Wallpaper.plist 用舊的範本就能匯入。root 的子圖層照 Apple 的順序，先放內螢幕的兩棵樹。
-- 座標和可見範圍見 techniques.md §F4。
+- The screen values are copied from Apple's original file (`DUO_SCREENS`). `pixelSquareWithoutParallax` 3489 is the pixel length of the inner screen's diagonal.
+- The parallax dictionaries keep the old format (including the `view` key), which works on a device.
+- `Wallpaper.plist` imports fine with the old template. The root's sublayers follow Apple's order, with the two inner-screen trees first.
+- Coordinates and visible areas are in techniques.md §F4.
 
-## 7. LayeredAnimation 的狀態機 🔶（只為了讀懂參考作品）
+## 7. LayeredAnimation's state machine 🔶 (only for reading the references)
 
 ```xml
 <states>
   <LKState name="Locked"><elements>
-    <LKStateSetValue targetId="<圖層 id>" keyPath="position.y"><value type="integer" value="0"/></LKStateSetValue>
+    <LKStateSetValue targetId="<layer id>" keyPath="position.y"><value type="integer" value="0"/></LKStateSetValue>
   </elements></LKState>
   <LKState name="Unlock"> ... </LKState>
   <LKState name="Sleep"> ... </LKState>
 </states>
 <stateTransitions>
   <LKStateTransition fromState="*" toState="Unlock"><elements>
-    <LKStateTransitionElement targetId="<圖層 id>" key="opacity">
+    <LKStateTransitionElement targetId="<layer id>" key="opacity">
       <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" duration="0.8"
                  fillMode="backwards" keyPath="opacity" mica_autorecalculatesDuration="1"/>
     </LKStateTransitionElement>
   </elements></LKStateTransition>
-  ...                                                <!-- 每個狀態一組 *→X 與 X→* -->
+  ...                                                <!-- one *→X and one X→* per state -->
 </stateTransitions>
 ```
 
-- 狀態用 `targetId`（圖層 id）指定圖層，不是用名稱。
-- 狀態名稱為 `Locked`／`Unlock`／`Sleep`。GBC-iPad 另有 `Locked Light`、`Locked Dark` 等深淺色版本。
-- 轉場是到達狀態後播放的彈簧動畫（CAPlayground 預設為 mass 2、stiffness 300、damping 50、0.8 秒），**不會**跟著手指的滑動進度走。這和 ParameterizedCA 的線性內插本質上不同。把參考作品的設計搬過來時，要重新檢查中間幀。
+- States address layers by `targetId` (the layer id), not by name.
+- The state names are `Locked` / `Unlock` / `Sleep`. GBC-iPad also has light and dark versions such as `Locked Light` and `Locked Dark`.
+- A transition is a spring animation played after the state is reached (CAPlayground's defaults are mass 2, stiffness 300, damping 50, 0.8 seconds); it does **not** follow the progress of the finger's swipe. This is fundamentally different from ParameterizedCA's linear interpolation. When bringing a reference wallpaper's design over, recheck the in-between frames.
 
-## 8. `tendies_kit` API 對照
+## 8. `tendies_kit` API cross-reference
 
-| kit | 輸出 |
+| kit | Output |
 |---|---|
-| `Layer(name, w, h, x, y, kind, img, color, opacity, rot, scale, anchor, trilinear, z, sublayer)` | 圖層的各屬性、`<contents>`；`z` 是 `zPosition`，`sublayer` 是 `sublayerTransform` 字串 ⚠️ |
+| `Layer(name, w, h, x, y, kind, img, color, opacity, rot, scale, anchor, trilinear, z, sublayer)` | the layer's attributes and `<contents>`; `z` is `zPosition`, `sublayer` is a `sublayerTransform` string ⚠️ |
 | `.add(*children)` | `<sublayers>` |
-| `.animate(kp, values, dur, autoreverses=True, timing="easeInEaseOut", key_times=None, offset=0)` | 一個 `<animation>` |
-| `.state(kp, lock, home, sleep)` | `wallpaperPropertyGroups` 的一筆 |
-| `.land(kp, lock, home, sleep)` | Duo 格式的 `landscape_*` 值（要先有 `.state()`） |
-| `.parallax = N` | `wallpaperParallaxGroups` 的 x、y 各一筆 |
-| `.emitter = dict(size, mode, render, cells=[...])` | CAEmitterLayer 的屬性與 cells（`kind="CAEmitterLayer"`） |
-| `group(name, kind, w=S, h=S, x=C, y=C)` | 預設是滿版的 S×S 群組 |
-| `image_layer(name, key, h=None, w=None, x, y)` | 依圖片長寬比補齊另一邊 |
-| `asset(name, PIL.Image)` | 登記 `assets/name` |
-| `build_caml(root)` → `package(caml, out, build_dir)` | 輸出 `(out, ident, desc_uuid, ca_name)`；有循環動畫時報錯，除非 `allow_loops=True` |
-| `duo_tree(name)`、`duo_caml({"inner": (bg, fl), "cover": (bg, fl)})` | Duo 分螢幕格式（§6.1） |
-| `duo_screens(scene, frames, extras)` → `(screens, per)` | 把 S×S 的場景複製到每個螢幕並取景；`per(name, kp, {姿態: 值或 (lock, home, sleep)})` 設定各姿態不同的數值 |
-| `first_frame(values, duration, ...)` | 一個循環動畫在第 0 秒的值：把舊的循環改成靜止時用，版面不會變 |
-| `make_duo_previews(screens, dir, names)` | Duo 三種姿態的總覽與轉場分解圖 |
-| `package()` | 遇到 Duo 格式會在 `Wallpaper.plist` 寫入 `requiresLandscapeScaling = false`（techniques.md §F4） |
+| `.animate(kp, values, dur, autoreverses=True, timing="easeInEaseOut", key_times=None, offset=0)` | one `<animation>` |
+| `.state(kp, lock, home, sleep)` | one entry of `wallpaperPropertyGroups` |
+| `.land(kp, lock, home, sleep)` | the `landscape_*` values of the Duo format (needs a `.state()` first) |
+| `.parallax = N` | one x and one y entry in `wallpaperParallaxGroups` |
+| `.emitter = dict(size, mode, render, cells=[...])` | the CAEmitterLayer's attributes and cells (`kind="CAEmitterLayer"`) |
+| `group(name, kind, w=S, h=S, x=C, y=C)` | by default a full-size S×S group |
+| `image_layer(name, key, h=None, w=None, x, y)` | fills in the other side from the image's aspect ratio |
+| `asset(name, PIL.Image)` | registers `assets/name` |
+| `build_caml(root)` → `package(caml, out, build_dir)` | outputs `(out, ident, desc_uuid, ca_name)`; raises an error on looping animations unless `allow_loops=True` |
+| `duo_tree(name)`, `duo_caml({"inner": (bg, fl), "cover": (bg, fl)})` | the Duo per-screen format (§6.1) |
+| `duo_screens(scene, frames, extras)` → `(screens, per)` | copies the S×S scene to each screen and frames it; `per(name, kp, {posture: value or (lock, home, sleep)})` sets values that differ per posture |
+| `first_frame(values, duration, ...)` | the value of a looping animation at second 0: use it when turning an old loop into a still, so the layout doesn't change |
+| `make_duo_previews(screens, dir, names)` | the overview and transition strips for the Duo's three postures |
+| `package()` | for the Duo format, writes `requiresLandscapeScaling = false` into `Wallpaper.plist` (techniques.md §F4) |

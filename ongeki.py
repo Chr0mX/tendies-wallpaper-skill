@@ -120,7 +120,7 @@ def story_face(chara, face):
 
 
 def story_sprite(chara, face="A_00"):
-    """Compose a story sprite (e.g. chara '00101401' = 日向千夏 uniform) with an expression face
+    """Compose a story sprite (e.g. chara '00101401' = Hinata Chinatsu in uniform) with an expression face
     (A_00 / A_01 = eyes open / closed for blinking, B..F = other expressions). Returns RGBA at native size."""
     brect, _, bguid = _sprite_info(os.path.join(SPRITE, f"Chara_{chara}_Base_00.asset"))
     out = _atlas_crop(brect, bguid)

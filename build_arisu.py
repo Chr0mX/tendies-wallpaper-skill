@@ -655,8 +655,8 @@ def main():
     for key, im in sorted(ASSETS.items()):
         print(f"  {key:28s} {im.width}x{im.height}")
     if "--no-preview" not in sys.argv:
-        make_duo_previews(screens, PREVIEW, {"lock": "鎖定 可疑的布偶裝", "home": "主畫面 有栖・じゃーん",
-                                             "sleep": "待機 AOD・午睡"})
+        make_duo_previews(screens, PREVIEW, {"lock": "Lock: the suspicious mascot suit", "home": "Home: Arisu, ja~n!",
+                                             "sleep": "Sleep (AOD): siesta"})
         print(f"previews: {PREVIEW}")
 
 

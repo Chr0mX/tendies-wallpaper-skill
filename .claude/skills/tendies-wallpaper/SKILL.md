@@ -1,190 +1,196 @@
 ---
 name: tendies-wallpaper
-description: 製作與修改 iOS AirCard / Nugget「.tendies」動態鎖定畫面桌布的完整流程與技巧庫，涵蓋 ParameterizedCA、陀螺儀、景深、iOS 27 Clownfish 修復，以及 iPhone Duo 摺疊機的三種姿態。適用情境：做新的 tendies 桌布、修改 build_*.py 或 tendies_kit.py、分析別人的 .tendies 參考、討論 CAML 動畫或 PosterBoard 行為。Use for any .tendies / CAML / PosterBoard wallpaper work.
+description: Complete workflow and technique library for making and modifying iOS AirCard / Nugget ".tendies" live lock-screen wallpapers, covering ParameterizedCA, gyro, depth, the iOS 27 Clownfish fix, and the three postures of the iPhone Duo foldable. Use when building a new tendies wallpaper, modifying build_*.py or tendies_kit.py, analysing someone else's reference .tendies, or discussing CAML animation or PosterBoard behaviour. Use for any .tendies / CAML / PosterBoard wallpaper work.
 ---
 
-# Tendies 桌布製作手冊
+# Tendies wallpaper handbook
 
-這份 skill 收錄三個來源的知識：
-- 我們做 Manosaba（Hiro／Ema）、珠洲島有栖、日向千夏和兩個移植時，在實機上驗證過的作法，以及在手機上實測的耗電數據。
-- 使用者提供的約 50 份參考 tendies，全部拆解分析過。
-- 使用者的偏好與回饋。
+This skill collects knowledge from three sources:
+- What we verified on a real device while building Manosaba (Hiro / Ema), Suzushima Arisu, Hinata Chinatsu and two ports, plus the battery-drain numbers measured on the phone.
+- About 50 reference tendies supplied by the user, all taken apart and analysed.
+- The user's preferences and feedback.
 
-做新桌布時，先讀完本檔，再依需要查 `references/`：
+When making a new wallpaper, read this whole file first, then consult `references/` as needed:
 
-| 檔案 | 什麼時候讀 |
+| File | When to read it |
 |---|---|
-| `references/techniques.md` | 構思與實作時。技巧庫：動態、角色生命感、光影、粒子、狀態劇本、素材管線、效能；每項都標了驗證狀態 |
-| `references/caml-syntax.md` | 要寫 kit 尚未支援的 CAML（混合模式、濾鏡、多動畫、逐幀），或要讀懂別人的 CAML 時 |
-| `references/reference-catalog.md` | 想看參考作品怎麼做某件事，或要分析新的參考檔時。內有每份參考的重點和分析腳本的用法 |
+| `references/techniques.md` | While designing and implementing. The technique library: motion, character liveliness, lighting, particles, state scripts, asset pipeline, performance; every item carries a verification status |
+| `references/caml-syntax.md` | When you need CAML the kit does not support yet (blend modes, filters, multiple animations, per-frame), or need to read someone else's CAML |
+| `references/reference-catalog.md` | When you want to see how a reference wallpaper does something, or need to analyse a new reference file. It holds the key points of each reference and how to use the analysis scripts |
 
-驗證狀態標記（所有 references 檔通用）：
-- ✅ 我們的 ParameterizedCA 管線在 iPhone 實機驗證過。
-- 🔶 參考作品實際在用，但它們走 CAPlayground 的 LayeredAnimation 格式。圖層層級的技巧通常可以直接搬，第一次用在我們的管線時要請使用者實機確認。
-- ⚠️ 推測或未驗證。
+Verification status markers (shared by all references files):
+- ✅ Verified on a real iPhone with our ParameterizedCA pipeline.
+- 🔶 Used by reference wallpapers in practice, but they use CAPlayground's LayeredAnimation format. Layer-level techniques can usually be carried over directly; the first time one is used in our pipeline, ask the user to confirm it on the device.
+- ⚠️ Guessed or unverified.
 
-**適用裝置**：版面常數（`VIEWS`、`CLOCK`、`PRODUCT_TYPES`）是依 iPhone Duo（摺疊機：外螢幕 466×678 pt，內螢幕 626×890 pt，可直可橫）實測的。單螢幕 iPhone 的做法：
-- 只保留一個 view。
-- `S` 可以改成符合螢幕比例的長方形。
-- 用自己的鎖定畫面截圖重量時鐘位置。
-- 把機型加進 `PRODUCT_TYPES`。
+**Supported devices**: the layout constants (`VIEWS`, `CLOCK`, `PRODUCT_TYPES`) were measured on an iPhone Duo (foldable: cover screen 466×678 pt, inner screen 626×890 pt, portrait or landscape). For a single-screen iPhone:
+- Keep only one view.
+- `S` can be changed to a rectangle matching the screen's aspect ratio.
+- Measure the clock position from your own Lock Screen screenshot.
+- Make sure the device model is in `PRODUCT_TYPES` (look it up in `DEVICE_MODELS`, or use `product_types("iPhone 18 Pro")`). If it is missing, the wallpaper does not appear in PosterBoard at all.
 
-iPhone Duo 另有 iOS 27 的**分螢幕格式**（§1），外螢幕、內螢幕直向、內螢幕橫向可以各自取景。新作品建議用它，範例是 Manosaba（`build_tendies.py`）。
-
----
-
-## 1. 硬規則（違反就會壞，或使用者明確不要）
-
-**待機零動態（耗電）**
-- **待機時畫面必須完全靜止：不放任何循環動畫（`repeatCount=inf`），也不放粒子發射器。** 只要畫面上有一樣東西在動，系統每一幀都要重畫整張桌布。實測桌面閒置時 backboardd 的 CPU：
-  - 靜態桌布約 5%。
-  - 只留一顆 29 pt 的旋轉星星，就到 26%。
-  - 整套循環動畫是 32–38%，手機待機會發燙。
-- 動態全部放進**轉場**：解鎖滑動和進出 AOD 的狀態內插，再加上陀螺儀視差。轉場本身可以做得很豐富，寫法見 techniques.md §T。Manosaba 改寫後，待機量到 4.0% ✅。
-- `build_caml`／`duo_caml` 遇到循環動畫，預設直接報錯。三個範例都已改寫成零循環；`allow_loops=True` 只留給耗電測試（`perf_probe.py`），建置時會印出警告。
-- 下面這些做法都試過，都不能取代「不放循環」，細節見 techniques.md §H：
-  - 把動畫層的透明度設成 0：照樣耗電。
-  - 只讓鎖定畫面動，桌面換靜止替身：鎖定畫面照樣耗電，下拉回鎖定時還會卡一下，使用者否決。
-  - 用 `speed` 狀態暫停：省電，但轉場途中會亂跳。
-  - 限制幀率：只省一半。
-
-**格式**
-- 一律用 **ParameterizedCA**：單一 CA bundle，root 的 `<style>` 裡放 `wallpaperParallaxGroups`（陀螺儀）和 `wallpaperPropertyGroups`（Lock／Home／Sleep 數值）。
-- LayeredAnimation（Background／Floating／Foreground 三個 .ca）在 iOS 27 會失去 gyro，不要用。參考作品幾乎都是這個格式，只能學它的圖層技巧。
-- **iPhone Duo 用分螢幕格式** ✅（`duo_caml`，跟 iOS 27 原廠 Clownfish-V68 同一種寫法）：
-  - root 的 `<style>` 放 `<wallpapers>` 陣列，每個螢幕一組 BACKGROUND／FLOATING 圖層樹，外螢幕是 `TWO`，內螢幕是 `ONE`。
-  - 每個狀態值分成 `portrait_*`／`landscape_*` 兩組。kit 的寫法是 `.state()` 之外再加 `.land()`。
-  - 景深、陀螺儀、AOD 都正常。細節見 techniques.md §F4。
-- **iOS 27 景深加 gyro 修復**已內建在 `tendies_kit.package()`：
-  - bundle 名為 `<id>.Clownfish_Gyro.ca`。
-  - 寫入兩份 rendering configuration archive。
-  - identity 由內容雜湊產生。
-  - productTypes 為 iPhone19,4 與 iPhone18,4。
-- 匯入一定要用 **AirCard Depth Test**。原版 AirCard 會丟掉隱藏的 options plist，景深就失效。
-
-**座標與裝置（舊格式：單一正方形）**
-- root 是 `S×S = 890×890 pt` 的正方形，`geometryFlipped=0`，y 軸向上。
-- PosterBoard 會把 root 以 aspect-fill 置中，三種姿態各顯示一塊中央裁切區域：
-  - 闔上直向：x 139–751
-  - 展開直向：x 132–758
-  - 展開橫向：y 132–758
-- **安全區是 x 139–751、y 132–758**，重要內容都放在裡面。
-- 使用者的時鐘是實測值，存在 `tendies_kit.CLOCK`，時鐘底部約在：闔上 root y≈434、展開直向 y≈561、展開橫向 y≈479。時鐘可以被拉長。
-- 鎖定時角色的頭頂約在 `CHAR_TOP ≈ 556`，放在 FLOATING，讓景深把時鐘蓋住。
-- **AOD（Sleep）沒有景深**，時鐘永遠在最上層，所以 Sleep 的主體必須整個放在時鐘下方（頂端 ≤ 約 410–415；`clock_floor()` 會算出各姿態都能用的上下界）。
-
-**座標與裝置（Duo 分螢幕格式）**
-- 1 個 root 單位等於 1 個裝置像素，root 中心對齊螢幕中心，y 軸向上。
-- **`Wallpaper.plist` 要有 `requiresLandscapeScaling = false`**（`package()` 遇到 Duo 格式會自動加）✅。少了這一行，內螢幕橫向會被系統再放大 951/669 倍（約 1.42），所有橫向版面都會跑掉。細節見 techniques.md §F4。
-- root 邊長用原廠的 6000（`DUO_R`）。root 大小跟橫向放大無關，這點已經實測排除。
-- 可見範圍（`DUO_VIEWS`）：外螢幕 1398×2034、內螢幕直向 2007×2853、內螢幕橫向 2853×2007。
-- 使用者把時鐘拉高了。從螢幕中心算，時鐘底部約在：外螢幕 y −24、內螢幕直向 +369、內螢幕橫向 −57（px，實測）。
-- AOD 一樣沒有景深，主體要在每個螢幕各自的時鐘下方。
-
-**圖層與狀態**
-- 圖層名稱必須全域唯一（`build_caml` 會 assert），因為 property／parallax group 是用名字找圖層。
-- **同一圖層、同一 keyPath 上，動畫會蓋掉狀態值。** 狀態（`.state`）和動畫（`.animate`）要分開放在巢狀的不同圖層。慣例是外層 Stage 負責狀態，往內依序是 Parallax、Float、Sway 等動畫層。
-- kit 每個圖層只輸出一個動畫，需要多軸運動就巢狀多層。參考作品用 `<p key="animation-1">` 在同一圖層掛多個動畫（見 caml-syntax.md），我們尚未驗證。
-- 狀態值依解鎖進度**線性內插**，沒有彈簧，也沒有 easing。
-- 從主畫面進 AOD 會先經過 Lock 的數值。只在 Lock 出現的東西，走這條路時會冒出來一下（techniques.md §A 開頭）。
-
-**品質**
-- 圖片圖層 ≥ 3 px/pt（@3x），用 premultiplied Lanczos（`resize_premul`）縮放，PNG 無損。
-- 純平滑的程序生成圖（漸層、光束）可以放寬到 ≥ 1.5 px/pt。
-- 素材解析度不夠時，先找更好的來源（遊戲資料、官網），最後才用 Real-ESRGAN x4plus-anime 放大，並告訴使用者哪些素材低於 @3x。
-
-**設計原則（來自實際使用者回饋）**
-- **原創、跟角色背景故事掛鉤。** 不要做成換皮模板。例如「夜空＋月亮＋泡泡」被評為「太像模板桌布」。場景要從角色的設定、台詞、口頭禪、喜好物長出來。
-- **三個狀態要在同一個光照世界裡。** 各狀態平均亮度差不要太大，home／lock 的線性亮度比 ≤ 約 1.5（`state_luminance` 會印出來）。
-- **轉場要是場景裡的事件，不要只是淡入淡出。** 不要閃白轉場，使用者覺得「不和諧」。
-- **入場要符合物理。** 角色從幕後出來，就讓她在幕後被布景遮住，再被拉開的布景露出來，不要淡入疊在布景上面。
-- **角色背後的布景不要有像她身體或服裝一部分的形狀與顏色。** 有栖背後的波浪色帶曾被誤認成尾巴。
-- **角色要夠大，不必露出全身。** 全身立繪被說「人有點太小了，不一定要全身露出來」。鎖定畫面用半身構圖，頭頂壓在時鐘下緣前，做法見 techniques.md §F3。
-- **Duo 的每個螢幕用同一個構圖，只換取景。** 不要依螢幕或方向把元素拆開重排。橫向時角色站一側、刀放另一側，AOD 兩人拉開，被說「亂、不整齊、沒有原本好」。新格式只拿來替每個螢幕調整大小和高度，讓角色和該螢幕時鐘的關係一致（techniques.md §F5）。
-- **AOD 的人物用半身，放大往下放**（使用者原話：「把人放大往下放，半身那種感覺」）。頭頂剛好落在時鐘下緣下方，身體由螢幕底邊裁掉（§F6）。
-- **參考作品只學技巧，不抄構圖。** 「不需要因為我給你參考你就強配自己去照抄他的設計」。
-- **畫面主體一律用官方美術，不用程式畫具體物件，也不用 AI 生成素材。** 日向千夏第一版被整個退回：
-  - 程式畫的向日葵、帳篷被說「像是小孩畫作」。
-  - 換成 ChatGPT 素材後，又被說「有點噁心」「很ai」，最後明確要求「不要用ai生成素材」。
-  - 成功的那兩張（Manosaba、有栖）都是官方立繪、官方背景，再加程式做的光、布幕這類抽象元素。
-  - 程式只負責光影、模糊、色調、粒子、布料／舞台這類抽象元素。
-  - 也不要用大量重複的小 sprite 鋪成一片（花田）。官方原畫要找遊戲資料：章節背景、劇情立繪、卡面、場景貼圖，做法見 techniques.md §G1。
+The iPhone Duo also has the iOS 27 **per-screen format** (§1), in which the cover screen, the inner screen in portrait and the inner screen in landscape can each be framed separately. Use it for new work; the example is Manosaba (`build_tendies.py`).
 
 ---
 
-## 2. 工作流程
+## 1. Hard rules (break them and it fails, or the user explicitly doesn't want it)
 
-1. **研究角色**：讀官方設定、台詞、卡面、代表曲。ONGEKI 的角色資料在遊戲 dump 的 `GameData/A000/chara/*/Chara.xml` 和 `card/*/Card.xml`（見 techniques.md §G1）。把可用的 motif 列成清單，例如有栖的浣熊布偶裝、漢堡、繪本裡的熊、「じゃーん。驚いた？」。
-2. **寫三狀態劇本**：決定 Lock、Home、Sleep 各自是「什麼場面」，以及 Lock→Home 解鎖時發生的「事件」。範例是有栖小劇場：
-   - Lock：合上的幕前，一隻可疑的布偶裝。
-   - 解鎖：布偶裝爆成果凍星，幕拉開，有栖本人在幕後。
-   - Sleep：謝幕後在幕前午睡。
+**Zero motion at standby (battery drain)**
+- **At standby the picture must be completely still: no looping animation (`repeatCount=inf`) and no particle emitters.** As soon as one thing on screen moves, the system redraws the whole wallpaper every frame. Measured backboardd CPU with the phone idle on the home screen:
+  - Static wallpaper: about 5%.
+  - One 29 pt spinning star left in: 26%.
+  - The full set of looping animations: 32–38%, and the phone gets warm at standby.
+- Put all the motion in the **transitions**: the unlock swipe, the state interpolation into and out of AOD, plus gyro parallax. The transitions themselves can be made rich; see techniques.md §T for how. After the Manosaba rewrite, standby measured 4.0% ✅.
+- `build_caml` / `duo_caml` raise an error on looping animations by default. All three examples have been rewritten to have zero loops; `allow_loops=True` is kept only for battery tests (`perf_probe.py`), and the build prints a warning.
+- All of the following were tried and none of them replaces "no loops"; details in techniques.md §H:
+  - Setting the animated layer's opacity to 0: still drains the battery.
+  - Letting only the Lock Screen move and swapping a still stand-in onto the Home Screen: the Lock Screen still drains, and pulling down to the Lock Screen stutters; the user rejected it.
+  - Pausing with a `speed` state: saves power, but jumps around mid-transition.
+  - Limiting the frame rate: saves only half.
 
-   常見的狀態模式見 `techniques.md` §A。
-3. **找素材**：先用遊戲資料或官方原圖；放大後存進 `sources/<角色>/`。程序生成的布景（布幕、光束、地板等）在建置腳本裡畫，確保解析度與一致性。
-4. **寫建置腳本** `build_<name>.py`，骨架如下：
+**Format**
+- Always use **ParameterizedCA**: a single CA bundle, with `wallpaperParallaxGroups` (gyro) and `wallpaperPropertyGroups` (Lock / Home / Sleep values) in the root `<style>`.
+- LayeredAnimation (three .ca bundles: Background / Floating / Foreground) loses gyro on iOS 27; don't use it. Nearly all reference wallpapers use this format, so only their layer techniques can be learned from.
+- **The iPhone Duo uses the per-screen format** ✅ (`duo_caml`, written the same way as iOS 27's stock Clownfish-V68):
+  - The root `<style>` holds a `<wallpapers>` array with one BACKGROUND / FLOATING layer tree per screen; the cover screen is `TWO` and the inner screen is `ONE`.
+  - Each state value is split into `portrait_*` / `landscape_*` sets. In the kit this is `.land()` in addition to `.state()`.
+  - Depth, gyro and AOD all work. Details in techniques.md §F4.
+- The **iOS 27 depth + gyro fix** is built into `tendies_kit.package()`:
+  - The bundle is named `<id>.Clownfish_Gyro.ca`.
+  - Two rendering configuration archives are written.
+  - The identity is derived from a hash of the content.
+  - productTypes are iPhone19,4, iPhone18,4, iPhone18,3 and iPhone19,2 by default (`tendies_kit.PRODUCT_TYPES`; the full identifier table is `DEVICE_MODELS`).
+- Always import with **AirCard Depth Test**. The stock AirCard drops the hidden options plist, which breaks the depth effect.
+
+**Coordinates and devices (old format: a single square)**
+- The root is a square, `S×S = 890×890 pt`, with `geometryFlipped=0` and the y axis pointing up.
+- PosterBoard aspect-fills the root and centres it, so each of the three postures shows a different central crop:
+  - Folded, portrait: x 139–751
+  - Unfolded, portrait: x 132–758
+  - Unfolded, landscape: y 132–758
+- **The safe area is x 139–751, y 132–758**; keep everything important inside it.
+- The user's clock is a measured value, stored in `tendies_kit.CLOCK`. The bottom of the clock is at about: folded root y≈434, unfolded portrait y≈561, unfolded landscape y≈479. The clock can be stretched taller.
+- On the Lock Screen the top of the character's head is at about `CHAR_TOP ≈ 556`; put her in FLOATING so depth makes her cover the clock.
+- **AOD (Sleep) has no depth** and the clock is always on top, so the Sleep subject must sit entirely below the clock (top ≤ about 410–415; `clock_floor()` computes the upper and lower bounds that work in every posture).
+
+**Coordinates and devices (Duo per-screen format)**
+- One root unit equals one device pixel, the root centre is aligned with the screen centre, and the y axis points up.
+- **`Wallpaper.plist` needs `requiresLandscapeScaling = false`** (`package()` adds it automatically for the Duo format) ✅. Without that line the system scales the inner screen's landscape up by another 951/669 (about 1.42) and every landscape layout shifts. Details in techniques.md §F4.
+- The root side length is the stock 6000 (`DUO_R`). The root size has nothing to do with the landscape scale-up; this was ruled out by measurement.
+- Visible area (`DUO_VIEWS`): cover screen 1398×2034, inner screen portrait 2007×2853, inner screen landscape 2853×2007.
+- The user stretched the clock tall. Measured from the screen centre, the bottom of the clock is at about: cover screen y −24, inner portrait +369, inner landscape −57 (px, measured).
+- AOD again has no depth, and the subject has to sit below each screen's own clock.
+
+**Layers and states**
+- Layer names must be globally unique (`build_caml` asserts it), because property / parallax groups find layers by name.
+- **On the same layer and the same keyPath, an animation overrides the state value.** Put states (`.state`) and animations (`.animate`) on different, nested layers. The convention is an outer Stage layer that owns the states, with the animation layers (Parallax, Float, Sway and so on) nested inside it in turn.
+- The kit emits only one animation per layer; for motion on several axes, nest several layers. Reference wallpapers attach several animations to one layer with `<p key="animation-1">` (see caml-syntax.md); we haven't verified that.
+- State values are **linearly interpolated** by unlock progress: no springs and no easing.
+- Going from the Home Screen into AOD passes through the Lock values first. Anything that exists only in Lock pops up briefly on that path (start of techniques.md §A).
+
+**Quality**
+- Image layers ≥ 3 px/pt (@3x), scaled with premultiplied Lanczos (`resize_premul`), PNG lossless.
+- Purely smooth procedurally generated images (gradients, light beams) can go down to ≥ 1.5 px/pt.
+- When the asset resolution isn't enough, look for a better source first (game data, official site), and only as a last resort upscale with Real-ESRGAN x4plus-anime, and tell the user which assets are below @3x.
+
+**Design principles (from real user feedback)**
+- **Original, and tied to the character's backstory.** Don't make a reskinned template. For example, "night sky + moon + bubbles" was judged "too much like a template wallpaper". The scene should grow out of the character's profile, lines, catchphrase and favourite things.
+- **The three states live in the same lighting world.** The average brightness of the states shouldn't differ too much; keep the home / lock linear luminance ratio ≤ about 1.5 (`state_luminance` prints it).
+- **A transition should be an event in the scene, not just a cross-fade.** No white-flash transitions; the user found them "jarring".
+- **Entrances should be physical.** If a character comes out from behind a curtain, let the set hide her behind it and then the parting set reveal her; don't fade her in over the set.
+- **Nothing behind the character should have a shape or colour that looks like part of her body or clothes.** The wavy colour band behind Arisu was once mistaken for a tail.
+- **The character has to be big enough, and doesn't need to be shown full-length.** A full-body sprite was criticised as "the person is a bit too small, they don't have to show the whole body". The Lock Screen uses a half-body composition with the top of the head pressed up to just before the lower edge of the clock; see techniques.md §F3.
+- **On the Duo, every screen uses the same composition and only the framing changes.** Don't split elements up and rearrange them per screen or orientation. In landscape, a character standing on one side with the sword on the other, and the two people pulled apart in AOD, was called "messy, untidy, not as good as the original". The new format is used only to adjust size and height per screen so that the character's relationship to that screen's clock stays the same (techniques.md §F5).
+- **AOD people are half-body, enlarged and placed low** (the user's own words: "make the person bigger and put them lower, a half-body feel"). The top of the head lands just below the lower edge of the clock, and the body is cropped by the bottom edge of the screen (§F6).
+- **Learn only techniques from the references, don't copy compositions.** ("You don't have to force yourself to copy their design just because I gave you a reference.")
+- **The main subject is always official art: no procedurally drawn concrete objects, and no AI-generated assets.** The first version of Hinata Chinatsu was rejected outright:
+  - The programmatically drawn sunflowers and tents were called "like a child's drawing".
+  - After switching to ChatGPT-made assets, they were called "kind of gross" and "very AI", and finally "don't use AI-generated assets" was stated explicitly.
+  - The two that succeeded (Manosaba and Arisu) both use official sprites and official backgrounds, plus abstract elements such as light and curtains made in code.
+  - Code is only responsible for abstract elements such as light and shadow, blur, colour grading, particles and cloth / stage.
+  - Don't tile a large number of repeated small sprites into a field either (a flower field). Look for official artwork in the game data: chapter backgrounds, story sprites, card art, scene textures; see techniques.md §G1 for how.
+
+---
+
+**Region and time (`tendies_kit.REGION`)**
+- The clock and date text you see on the wallpaper is drawn by iOS from the phone's own settings, which a `.tendies` cannot control: time zone, 12/24-hour time, language and region (date order) and the primary calendar are all in the phone's Settings.
+- The repo controls only two things: the mock clock in the previews (`preview_clock_text()`: time zone, 12/24-hour, date order), and PosterKit's `alternateDateEnabled` (an alternate-calendar line under the date, such as the lunar calendar; `package()` writes it from `REGION["alternate_date"]`). `timeNumberingSystem` stays null (follow iOS), which is the only value verified on a device, and `package()` will not write any other value.
+- The default is Singapore: `Asia/Singapore`, `en_SG`, 12-hour time, day-month date order, no alternate calendar. To change region, edit `REGION`, or call `tendies_kit.REGION.update(...)` at the top of a build script. Use an IANA time zone name, not just UTC+8 (other regions are also UTC+8); on Windows you need `pip install tzdata`.
+- Check with `python test_region.py`.
+
+## 2. Workflow
+
+1. **Research the character**: read the official profile, lines, card art and theme songs. ONGEKI character data is in the game dump at `GameData/A000/chara/*/Chara.xml` and `card/*/Card.xml` (see techniques.md §G1). List the usable motifs, for example Arisu's raccoon mascot suit, hamburger, the bear in the picture book, and "じゃーん。驚いた？".
+2. **Write the three-state script**: decide what "scene" each of Lock, Home and Sleep is, and what "event" happens at the Lock→Home unlock. The example is the Arisu little theatre:
+   - Lock: in front of the closed curtain, a suspicious mascot suit.
+   - Unlock: the suit bursts into jelly stars, the curtain opens, and Arisu herself is behind it.
+   - Sleep: after the curtain call, a siesta in front of the curtain.
+
+   Common state patterns are in `techniques.md` §A.
+3. **Find assets**: use game data or official original art first; save the upscaled result in `sources/<character>/`. Procedurally generated sets (curtain, light beams, floor and so on) are drawn in the build script, to guarantee resolution and consistency.
+4. **Write the build script** `build_<name>.py`, with this skeleton:
    ```python
    from tendies_kit import *   # Layer, group, image_layer, asset, S, C, PPT, VIEWS, CLOCK, package, make_previews...
-   OUT = os.path.join(HERE, "out")       # 所有產出都放 out/（不進 repo）
+   OUT = os.path.join(HERE, "out")       # all output goes in out/ (not committed)
    OUT_NAME, BUILD, PREVIEW = "Name-Fold", os.path.join(OUT, "build", "x"), os.path.join(OUT, "preview", "x")
-   rng = random.Random(<角色生日之類的固定種子>)     # 固定種子，重建結果穩定
+   rng = random.Random(<a fixed seed, such as the character's birthday>)     # fixed seed, so rebuilds are stable
 
-   def build_background():            # 時鐘下方
+   def build_background():            # below the clock
        root_bg = group("BACKGROUND"); root_bg.id = "background"; ...; return root_bg
-   def build_floating():              # 時鐘上方（景深）
+   def build_floating():              # above the clock (depth)
        root_fl = group("FLOATING"); root_fl.id = "floating"; ...; return root_fl
-   def build_root():                  # 也給臨時檢查腳本用
+   def build_root():                  # also used by ad-hoc check scripts
        return Layer("Root Layer", S, S, C, C).add(build_background(), build_floating())
    def main():
        root = build_root(); caml = build_caml(root)
        package(caml, os.path.join(OUT, f"{OUT_NAME}.tendies"), BUILD)
        make_previews(root, PREVIEW, {"lock": "...", "home": "...", "sleep": "..."})
    ```
-   新增元素時，要保持既有的 `rng` 消耗順序，不然會把整個場景的隨機佈局洗掉。有栖的 `build_root` 就是為此，先建好再把圖層插進背景。
+   When adding elements, keep the existing order in which `rng` is consumed, otherwise the random layout of the whole scene is reshuffled. Arisu's `build_root` exists for this: build first, then insert the layers into the background.
 
-   Duo 分螢幕格式的骨架看 `build_tendies.py`（Manosaba）：
-   - 場景照舊用 S×S 的點座標寫一次。
-   - `duo_screens(scene, frames, extras)` 替每個螢幕複製一份、改名、取景；回傳的 `per()` 用來設定各姿態不同的數值。
-   - 交給 `duo_caml(screens)` 輸出，用 `make_duo_previews()` 預覽。
-5. **預覽與自動檢查**：`make_previews` 會輸出以下檔案，並印出各狀態亮度。逐一打開看：
-   - `states_x_postures.png`：狀態 × 姿態，含陀螺儀極限傾斜。
+   For the Duo per-screen skeleton, see `build_tendies.py` (Manosaba):
+   - Write the scene once, as before, in S×S point coordinates.
+   - `duo_screens(scene, frames, extras)` copies it for each screen, renames it and frames it; the returned `per()` sets the values that differ per posture.
+   - Hand the result to `duo_caml(screens)` for output, and preview with `make_duo_previews()`.
+5. **Preview and automatic checks**: `make_previews` writes the files below and prints each state's luminance. Open each one and look:
+   - `states_x_postures.png`: states × postures, including the gyro at its extreme tilt.
    - `animation_preview.gif`
-   - `transition_lock_home.png`、`transition_lock_sleep.png`：**轉場中間幀**。結束狀態的預覽看不出中途穿幫。
+   - `transition_lock_home.png`, `transition_lock_sleep.png`: **mid-transition frames**. A preview of the end states can't show problems that appear midway.
 
-   Duo 格式改用 `make_duo_previews`，輸出同名的總覽和兩張轉場分解圖，時鐘照使用者的高時鐘畫。
-6. **驗證封包**（每次建置都做）：
-   - 層數、唯一名稱、資源數量、解碼後記憶體大小（建置會印出來，一般控制在 ~80 MB 以內）。
-   - 循環動畫數必須是 0。
-   - 若有使用者的修復腳本，可以拿來當 oracle：結構被接受，且 CA 資源逐位元組相同。
-   - 遮擋類技巧要做差分檢查，寫法見 techniques.md §E。
-7. **交付**：給使用者 `.tendies` 路徑、identity、預覽路徑，說明哪些部分還沒實機驗證，請他用 AirCard Depth Test 實測。手機用 USB 接著的話，可以直接推進 AirCard 的資料夾（techniques.md §I）。
+   For the Duo format use `make_duo_previews`, which writes an overview and two transition strips with the same names, drawing the clock the way the user's tall clock looks.
+6. **Verify the package** (every build):
+   - Layer count, unique names, number of resources, decoded memory size (printed by the build; generally keep it within about 80 MB).
+   - The number of looping animations must be 0.
+   - If the user has a repair script, use it as an oracle: the structure is accepted and the CA resources are byte-for-byte identical.
+   - Do a diff check for occlusion techniques; see techniques.md §E.
+7. **Deliver**: give the user the `.tendies` path, the identity and the preview paths, say which parts have not been verified on a device, and ask them to test with AirCard Depth Test. If the phone is connected over USB you can push straight into AirCard's folder (techniques.md §I).
 
-## 3. 交付前檢查清單
+## 3. Pre-delivery checklist
 
-- [ ] 待機零循環動畫：建置印出 0，動態都在轉場裡。
-- [ ] 三種姿態的安全區內，重要內容都沒被裁掉；陀螺儀極限傾斜時邊緣不露底。
-- [ ] Lock：角色頭部在時鐘下緣附近，放在 FLOATING；把時鐘拉長時仍正常。
-- [ ] Sleep：主體完全在時鐘下方（沒有景深）；畫面夠暗夠簡潔，適合 AOD。
-- [ ] Duo 分螢幕：三種姿態用同一個構圖，各自取景；AOD 的頭頂在每個螢幕的時鐘下方。
-- [ ] Home：給 App 圖示留呼吸空間。主體不必很大，但要有完整的場面感。
-- [ ] 轉場中間幀：沒有雙重曝光、沒有「上半身被擋、腳露在前面」之類的穿幫、沒有空場。
-- [ ] 各狀態亮度比 ≤ ~1.5，而且是同一個光照世界。
-- [ ] 素材 ≥ @3x，沒有 Real-ESRGAN 留下的 alpha 雜訊（用 `clean_alpha`），卡面裁切的邊緣有淡出處理。
-- [ ] 角色背後沒有會被誤認成身體一部分的形狀。
-- [ ] 回報時誠實列出未經實機驗證的新技巧。
+- [ ] Zero looping animations at standby: the build prints 0, and all the motion is in transitions.
+- [ ] In all three postures, nothing important is cropped inside the safe area; at the gyro's extreme tilt the edges don't show what's underneath.
+- [ ] Lock: the character's head is near the lower edge of the clock and in FLOATING; it still works when the clock is stretched.
+- [ ] Sleep: the subject is entirely below the clock (no depth); the picture is dark and simple enough for AOD.
+- [ ] Duo per-screen: the three postures use the same composition, each framed separately; in AOD the top of the head is below each screen's clock.
+- [ ] Home: leave room for the app icons to breathe. The subject doesn't need to be big, but there should still be a complete scene.
+- [ ] Mid-transition frames: no double exposure, no glitches such as "upper body blocked, feet showing in front", no empty scene.
+- [ ] The luminance ratio between states is ≤ ~1.5, and they are one lighting world.
+- [ ] Assets ≥ @3x, no alpha noise left by Real-ESRGAN (use `clean_alpha`), and the cropped edges of card art are faded.
+- [ ] Nothing behind the character could be mistaken for part of her body.
+- [ ] In the report, honestly list the new techniques that haven't been verified on a device.
 
-## 4. 技巧速查（細節在 `references/techniques.md`）
+## 4. Technique quick reference (details in `references/techniques.md`)
 
-| 類別 | 技巧 |
+| Category | Techniques |
 |---|---|
-| A 狀態劇本 | 卡面切入互換 ✅、布幕揭幕 ✅、AOD 午睡 ✅、背景依狀態平移 ✅、依狀態染色 ✅、主畫面乾淨化 🔶、Q 版平鋪圖樣當主畫面 🔶、AOD 只留 logo／標語 🔶、標題滑出 🔶、角色往兩側讓開 🔶、深淺色模式狀態 ⚠️ |
-| A 狀態劇本（續） | 換一張立繪當主畫面（招呼 → 飛撲）＋背景失焦對焦 ✅、同場景日夜版當 AOD ✅ |
-| T 轉場即動態 | 兩段速滑出（刀比人快）✅、碎片炸開／飛入歸位 ✅、背景推近與後退 ✅、從腳底沉下 ✅、AOD 兩人升起 ✅、(1-u)² 先淡出 ✅、中途鼓起兩端不變（兩層相消的縮放）✅、依序飛入（兩份副本加透明度交接）✅ |
-| B 角色生命感 | ⚡ 以下是循環動畫，預設禁用：漂浮與呼吸 ✅、腳底錨點搖擺 ✅、眨眼／單眼眨眼差分 🔶（官方劇情立繪自帶閉眼臉 ✅）、嘴型時間軸 🔶、姿勢切換 🔶、部件綁骨 🔶（從手腕切出揮手 ✅）、上半身錨點晃動 🔶 |
-| C 環境動態 | ⚡ 以下是循環動畫，預設禁用：吊線道具鐘擺 ✅、紙花下落 ✅、果凍星漂浮 ✅、Zzz 上升 ✅、光塵粒子 ✅、羽毛 Z 字路徑 🔶、邊緣矩形發射器 🔶、疊層翻頁動畫 🔶、`contents` 逐幀 🔶、窗燈閃爍 🔶 |
-| D 光影 | 聚光燈與光束擺動 ✅、腳下光圈 ✅、輪廓光／氛圍光（alpha_glow）✅、暗角 ✅、睡眠調暗 ✅、混合模式（lighten／overlay／multiply／saturation）🔶、高斯模糊陰影 🔶、閃電腳本 🔶 |
-| E 景深陀螺儀 | 前後景分層與 parallax 量 ✅、布景遮擋揭露 ✅、巢狀透明度平方淡出 ✅、從腳底縮放彈出 ✅、`hidden` 狀態瞬間切換 ✅、opacity 超出 0–1 會被截斷 ✅、`speed` 狀態暫停動畫 ✅（轉場途中亂跳） |
-| F 版面 | 正方形 root 適配多姿態 ✅（參考作品的 iPad 版也用正方形畫布 🔶）、時鐘避讓 ✅、半身構圖 ✅、Duo 分螢幕格式 ✅、同一構圖各螢幕取景 ✅、AOD 半身 ✅、卡片式版面（內容掛在四個角）✅ |
-| G 素材 | 遊戲資料裁切 ✅、ESRGAN 放大 ✅、trim／clean_alpha／邊緣與圓形淡出 ✅、程序生成布景（僅限抽象元素）✅、`ongeki.py` 讀官方素材（劇情立繪組臉、章節背景分層）✅、模板比對還原分層位置 ✅、平塗插畫用程式拆圖層 ✅ |
-| H 效能／變體 | 待機零循環（backboardd 實測）✅、記憶體預算、效能版（降 PPT）🔶、無 AOD 版 🔶 |
-| P 移植別人的桌布 | 優先移植 iPad 正方形版並等比縮放 ✅、手機版忠實座標對應 ✅、招牌元素與銜接要保留 ✅、文字裁切檢查（`text_check`）✅、亮暗主題合併成一檔（純色底淡出＋共用透明層）✅ |
+| A State scripts | card cut-in swap ✅, curtain reveal ✅, AOD siesta ✅, background shifts by state ✅, tint by state ✅, clean-up of the Home Screen 🔶, chibi tile pattern as the Home Screen 🔶, AOD with only the logo / slogan 🔶, title slides out 🔶, characters step aside 🔶, light / dark mode states ⚠️ |
+| A State scripts (cont.) | swap in another sprite as the Home Screen (greeting → leap) plus background focus pull ✅, day and night versions of the same scene as AOD ✅ |
+| T Transition as motion | two-speed slide out (the sword is faster than the person) ✅, shards burst out / fly in and settle ✅, background pushes in and pulls back ✅, sinking from the feet ✅, two people rising in AOD ✅, (1-u)² fade out first ✅, bulge mid-way with the ends unchanged (scaling by two cancelling layers) ✅, flying in one after another (two copies with an opacity hand-off) ✅ |
+| B Character liveliness | ⚡ The following are looping animations and are disabled by default: floating and breathing ✅, sway anchored at the feet ✅, blink / one-eye blink variants 🔶 (official story sprites come with closed-eye faces ✅), mouth-shape timeline 🔶, pose switching 🔶, bone-rigging parts 🔶 (cutting out a wave from the wrist ✅), upper-body anchored sway 🔶 |
+| C Ambient motion | ⚡ The following are looping animations and are disabled by default: pendulum of props on strings ✅, falling confetti ✅, drifting jelly stars ✅, rising Zzz ✅, light dust particles ✅, feather Z-shaped path 🔶, edge rectangle emitter 🔶, stacked page-flip animation 🔶, per-frame `contents` 🔶, window lights flickering 🔶 |
+| D Lighting | spotlight and swinging beam ✅, light ring at the feet ✅, rim light / ambient light (alpha_glow) ✅, vignette ✅, dimming for sleep ✅, blend modes (lighten / overlay / multiply / saturation) 🔶, Gaussian-blur shadow 🔶, lightning script 🔶 |
+| E Depth gyro | foreground / background layering and the parallax amount ✅, set occlusion reveal ✅, nested opacity squared fade ✅, scale-pop from the feet ✅, instant switch with the `hidden` state ✅, opacity outside 0–1 is clamped ✅, pausing animations with the `speed` state ✅ (jumps around mid-transition) |
+| F Layout | a square root that fits several postures ✅ (a reference wallpaper's iPad version also uses a square canvas 🔶), clock avoidance ✅, half-body composition ✅, Duo per-screen format ✅, one composition framed per screen ✅, half-body AOD ✅, card-style layout (content hung on the four corners) ✅ |
+| G Assets | cropping from game data ✅, ESRGAN upscaling ✅, trim / clean_alpha / edge and circular fades ✅, procedurally generated sets (abstract elements only) ✅, `ongeki.py` reading official assets (building faces on story sprites, layered chapter backgrounds) ✅, template matching to recover layer positions ✅, splitting flat-colour illustrations into layers in code ✅ |
+| H Performance / variants | zero loops at standby (backboardd measured) ✅, memory budget, performance version (lower PPT) 🔶, version without AOD 🔶 |
+| P Porting other people's wallpapers | port the iPad square version first and scale proportionally ✅, faithful coordinate mapping for the phone version ✅, keep the signature elements and their hand-offs ✅, text-crop check (`text_check`) ✅, merging light and dark themes into one file (solid-colour fade plus shared transparent layers) ✅ |

@@ -38,7 +38,7 @@ ASSET_ROOT = os.environ.get("MANOSABA_ASSETS", r"D:\Wallpaper\NuggetWallpaper\Ma
 DUMP = os.path.join(ASSET_ROOT, "assets_manosaba_WitchTrials", "Unity_Dump_Texture2D")
 BG_DIR = os.path.join(ASSET_ROOT, "assets_manosaba_WitchTrials", "Textures", "Naninovel",
                       "Backgrounds", "MainBackground", "RGB")
-SPRITES = os.path.join(ASSET_ROOT, "角色")
+SPRITES = os.path.join(ASSET_ROOT, "角色")   # "角色" = "characters": the folder name in the unpacked game files, keep as is
 
 OUT_NAME = "Manosaba-Duo-Fold"
 OUT = os.path.join(HERE, "out")                  # every generated file: .tendies, build/, preview/
@@ -314,6 +314,7 @@ def build_floating():
     duo_par.parallax = 10
     most = max(q["duo_h"] for q in POSTURES.values())       # the most pixels any posture shows of a figure
     figures = []
+    # folder names are the game export's own (Simplified Chinese: "Nikaido Hiro", "Sakuraba Ema"); "正常立绘/原图" = "normal sprite/original"
     for who, folder, rgb in (("Hiro", "二阶堂 希罗", HIRO_RGB), ("Ema", "樱羽 艾玛", EMA_RGB)):
         full, _ = trim(load(os.path.join(SPRITES, folder, "正常立绘", "原图", "1.png")).convert("RGBA"))
         full = resize_premul(full, (full.width * most / full.height, most))
@@ -384,7 +385,7 @@ def main():
     print(f"tendies: {out} ({os.path.getsize(out) / 2 ** 20:.1f} MB)")
     print(f"identity: {ident}  descriptor: {desc_uuid}  CA bundle: {ca_name}")
     if "--no-preview" not in sys.argv:
-        make_duo_previews(screens, PREVIEW, {"lock": "鎖定 Hiro", "home": "主畫面 Ema", "sleep": "待機 AOD・Duo"})
+        make_duo_previews(screens, PREVIEW, {"lock": "Lock: Hiro", "home": "Home: Ema", "sleep": "Sleep (AOD): Duo"})
         print(f"previews: {PREVIEW}")
 
 

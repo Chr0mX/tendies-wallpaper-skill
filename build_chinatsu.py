@@ -458,8 +458,8 @@ def main():
     big = sorted(ASSETS.items(), key=lambda kv: -kv[1].width * kv[1].height)[:6]
     print("largest:", ", ".join(f"{k} {im.width}x{im.height}" for k, im in big))
     if "--no-preview" not in sys.argv:
-        make_duo_previews(screens, PREVIEW, {"lock": "鎖定 おはよー！", "home": "主畫面 大好き☆アタック！",
-                                             "sleep": "待機 AOD・おやすみ～"})
+        make_duo_previews(screens, PREVIEW, {"lock": "Lock: おはよー！", "home": "Home: 大好き☆アタック！",
+                                             "sleep": "Sleep (AOD): おやすみ～"})
         print(f"previews: {PREVIEW}")
 
 
