@@ -154,6 +154,8 @@ CAPlayground can turn an image sequence into a layer that steps through the fram
   </animations>
 </CALayer>
 ```
+- CAPlayground marks such a layer with its own attributes: `caplayKind="video"`, `caplayFrameCount`, `caplayFPS`, `caplayDuration`, `caplayAutoReverses`, `caplayFramePrefix`, `caplayFrameExtension`, `caplaySyncWWithState` and `caplaySyncStateFrameMode`. iOS ignores them; they are the editor's bookkeeping.
+- Variants seen: Frieren steps with `calculationMode="discrete"`, Akame ga Kill uses `linear` on a 91-frame, 15 fps, 6.08 s loop (1080×1920 WebP). When a video is imported as a file (Makeine, layer named `345245.mp4 1`), CAPlayground writes one child layer per frame (`<id>_frame_N`, 281 of them) instead of a `contents` animation, and sets `caplaySyncWWithState="1"`; see techniques.md C12.
 - The frames are **WebP**, 20 to 90 KB each, 100 frames over 4 seconds (25 fps). The reference loads them from `assets/`; we have not tried WebP, or `calculationMode="discrete"`, in our pipeline.
 - Frieren has five such layers, so the zip is 28 MB but the decoded size is large (reference-catalog.md §6).
 - Same standby cost as any other loop (techniques.md §H1).

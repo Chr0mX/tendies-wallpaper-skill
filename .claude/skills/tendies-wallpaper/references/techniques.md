@@ -260,7 +260,16 @@ Place CGImage keyframes on the `contents` keyPath. XeleidScope used 390 JPGs, 6.
 Switch irregularly between 0 and 1 on an `opacity` timeline, for example 77 values over 4 seconds, to imitate city lights.
 
 ### C11 Frame-sequence "video" layers 🔶 (Frieren)
-A rigged character whose hair and braids are animated by 100-frame WebP sequences on a discrete `contents` animation (caml-syntax.md §3.4b). The rig is separate layers for body, coat, head, eyes, eyebrows and each braid, with 56 small looping animations (head sway, blink, braid lag) and three particle emitters (two in Background, one in Floating). It is the richest example we have of "character liveliness", and also the heaviest: 28 MB on disk, and if every frame were decoded at once about 1.9 GB (upper bound; we do not know how iOS loads the frames). Ours bans loops at standby (§H1), so this is a reference for the rig, not something to copy as is.
+A rigged character whose hair and braids are animated by 100-frame WebP sequences on a discrete `contents` animation (caml-syntax.md §3.4b). The rig is separate layers for body, coat, head, eyes, eyebrows and each braid, with 61 animations in total, all looping (56 small ones for head sway, blink and braid lag, plus the five frame sequences) and three particle emitters (two in Background, one in Floating). It is the richest example we have of "character liveliness", and also the heaviest: 28 MB on disk, and if every frame were decoded at once about 1.9 GB (upper bound; we do not know how iOS loads the frames). Ours bans loops at standby (§H1), so this is a reference for the rig, not something to copy as is.
+
+### C12 A video scrubbed by the unlock swipe 🔶 (Makeine) ⚠️ for us
+The only example that animates without looping. CAPlayground split a 281-frame video into 281 stacked layers (all the same size and position, 390×693 WebP frames) and then wrote a `zPosition` for every frame in every state:
+- Locked and Sleep: frame i gets `-i(i+1)/2` (0, -1, -3, -6, -10, -15 ... -39340), so frame 0 is on top.
+- Unlock: frame i gets `280·i − i(i−1)/2` (0, 280, 559, 837, 1114, 1390 ... 39340), so the last frame is on top.
+
+State values are interpolated linearly with the swipe, so frame i sits at `(1-u)·L_i + u·U_i`. We computed this from the file's values: the topmost frame goes 0, 14, 28, 42 ... 280 at 0%, 5%, 10%, 15% ... 100% progress, rising steadily. In other words the video plays forward as you swipe and plays backward as you let go, with nothing running at standby. That is the same constraint as our zero-loops rule (§H1), solved with a trick we had not considered.
+
+What we do not know: whether `zPosition` as a state keyPath works in ParameterizedCA (our verified keyPaths are in caml-syntax.md §6), whether iOS sorts sibling layers by `zPosition` the same way when the parent is not a `CATransformLayer`, and how it behaves on iOS 27. It also costs memory: 281 frames of 390×693 decode to about 300 MB (reference-catalog.md §6), so a version for us would use far fewer frames. Ask the user to confirm on the device before relying on it.
 
 ---
 

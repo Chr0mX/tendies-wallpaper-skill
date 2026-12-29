@@ -13,7 +13,7 @@ The reference files are other creators' work and are **not included in this repo
 | ONGEKI series collection (20 `.tendies.zip` files) | Akane-the-Angel, Arisu-DDA, Arisu-Radiance, Freedom Dive, Selector, Vocal Party, Territory-Battle, Parad_ox, Horoscope Express, XeleidScope and others |
 | Baidu Netdisk series (kept locally in `references/baidu/`, added to .gitignore) | 25 tendies (BanG Dream, Girls Band Cry, Bocchi the Rock!, Chou Kaguya-hime (超かぐや姫), FX-Fighter), with preview PNG / MP4 files and a version-notes txt |
 | One device-verified CAPlayground gyro export (ParameterizedCA) | Its PosterKit metadata is the source of `template/` |
-| Seven CAPlayground exports from the user (2026-12-30), all LayeredAnimation | Kaoruko Waguri, Rikka Takanashi (purple), The Fragrant Flower Blooms with Dignity, Frieren, Mahiro Oyama, Nazuna Nanakusa; see §6 |
+| Twelve CAPlayground exports from the user (2026-12-30), all LayeredAnimation | Kaoruko Waguri (two files), Rikka Takanashi (purple), The Fragrant Flower Blooms with Dignity, Frieren, Mahiro Oyama, Nazuna Nanakusa, Akame ga Kill, Date A Live Kurumi, Re:Zero Rem, Uma Musume Oguri Cap, Makeine Anna Yanami; see §6. Two further files (Kaoruko blushing, Rikka maid fan spin) were not surveyed with `ref_scan.py` |
 
 ## 2. The ONGEKI series
 
@@ -88,11 +88,11 @@ Notes:
 - A static render keeps blink-variant layers visible all the time, so characters look like they wink. That is normal.
 - To compare two variants (for example aod and without-aod), `difflib` the two CAML files, stripping `id` and `targetId` first.
 
-## 6. The CAPlayground exports (seven files, 2026-12-30)
+## 6. The CAPlayground exports (twelve files, 2026-12-30)
 
-All seven are LayeredAnimation, which is CAPlayground's normal export. The gyro export that `template/` came from is the ParameterizedCA one. None of the seven has `wantsDeviceMotion`, parallax groups or a `Clownfish` bundle name, so they say nothing about gyro or depth.
+All twelve are LayeredAnimation, which is CAPlayground's normal export. The gyro export that `template/` came from is the ParameterizedCA one. None of the twelve has `wantsDeviceMotion`, parallax groups or a `Clownfish` bundle name, so they say nothing about gyro or depth.
 
-**How to recognise a CAPlayground export** (all seven match):
+**How to recognise a CAPlayground export** (all twelve match):
 - The Background `main.caml` starts with the CAPlayground banner comment (website `caplayground.vercel.app`), and `assets/Root_Layer.js` is its stock script template.
 - The carrier is Apple's WWDC 2022 wallpaper: identifier 7400, family `WWDC22`, screen class `390w-844h@3x~iphone`, three bundles (Background, Floating, Foreground), with the Foreground empty.
 - `Wallpaper.plist` has **no `productTypes` key**, so every iPhone lists it.
@@ -105,8 +105,14 @@ All seven are LayeredAnimation, which is CAPlayground's normal export. The gyro 
 | Kaoruko Waguri | 11.9 MB / about 50 MB | One AI-generated background (`Gemini_Generated_Image`). 12 cut-outs in Floating, parked off-canvas in the base layout. Locked, Unlock and Sleep each set position, scale and rotation (141 values in Floating) so a different arrangement shows per state: eight layers in Locked, three in Unlock, one in Sleep. No transitions, no loops |
 | Rikka Takanashi (purple) | 25.5 MB / about 160 MB | Six 1739×3768 images (one background, five in Floating) shown and hidden per state by opacity, with the default spring transition. A particle emitter is on in Locked only. One looping rotation |
 | The Fragrant Flower Blooms with Dignity | 2.7 MB / about 21 MB | Three JPEG backgrounds and five cut-outs. States move and resize layers and fade the backgrounds, with springs. Four loops (4 to 25 s) |
-| Frieren | 28 MB / up to about 1.9 GB if every frame were decoded | Rigged character: body, coat, eyes, eyebrows and head as separate layers, 56 looping animations, three particle emitters (two in Background, one in Floating), and five "video" layers made of 100 WebP frames each (§3.4 of caml-syntax.md). Almost no state values (6, all opacity) |
+| Frieren | 28 MB / up to about 1.9 GB if every frame were decoded | Rigged character: body, coat, eyes, eyebrows and head as separate layers, 61 animations (56 small ones plus the five frame sequences), all looping, three particle emitters (two in Background, one in Floating), and five "video" layers made of 100 WebP frames each (§3.4 of caml-syntax.md). Almost no state values (6, all opacity) |
 | Mahiro Oyama | 1.6 MB / about 22 MB | Small: four background and two floating images, states move and resize layers, two 6-second rotations. No transitions |
+| Akame ga Kill (Crimson Eyes) | 24.5 MB / about 890 MB | A looping **video background**: one layer with 91 WebP frames of 1080×1920 at 15 fps (6.08 s, linear), plus five 1918×3415 cut-outs in Floating that move by state with springs. The heaviest decoded size of the set apart from Frieren |
+| Date A Live (Tokisaki Kurumi) | 19.7 MB / about 134 MB | States move, resize and rotate layers with springs in Background; Floating has one particle emitter and one 10-second rotation |
+| Re:Zero (Rem, gentle smile) | 18.5 MB / about 135 MB | Same shape as the Kurumi file: springs on state changes, two emitters in Floating, two 11-second loops |
+| Uma Musume (Oguri Cap, starting gate) | 2.7 MB / about 15 MB | The smallest: states only move and resize five layers (`position`, `bounds.size`), no transitions, no loops |
+| Kaoruko Waguri collection | 32.7 MB / about 250 MB | 23 layers and 21 images in Background, 249 state values over position, size and opacity, 90 spring transition elements, two 1-second rotations. The same file was uploaded twice |
+| Makeine (Anna Yanami) | 79.6 MB / about 300 MB | A **video scrubbed by the unlock swipe**: 281 frame layers (390×693 WebP) whose `zPosition` is set per state so that linear interpolation brings each frame to the top in turn (techniques.md C12). 843 state values, all `zPosition`, 1686 spring transition elements |
 | Nazuna Nanakusa | 3.4 MB / about 39 MB | States also change `cornerRadius` and `zPosition`; 30 spring transition elements; three 6-second rotations in each of two bundles |
 
-Techniques taken from them are in `techniques.md`: A14 (park off-canvas, bring in by state), A15 (per-state full-image cross-fade), A16 (emitter switched by state) and C11 (frame-sequence "video" layers). The art in these files is other creators' work; use them to learn techniques only.
+Techniques taken from them are in `techniques.md`: A14 (park off-canvas, bring in by state), A15 (per-state full-image cross-fade), A16 (emitter switched by state), C11 (frame-sequence "video" layers) and C12 (a video scrubbed by the swipe through a `zPosition` ramp). The art in these files is other creators' work; use them to learn techniques only.

@@ -42,5 +42,19 @@ class RefScanTests(unittest.TestCase):
             self.assertEqual(ref_scan.main([bad]), 0)
 
 
+class CamlTests(unittest.TestCase):
+    def test_counts_animations_without_a_key_attribute(self):
+        caml = ('<caml><CALayer id="a" name="L"><animations>'
+                '<animation type="CAKeyframeAnimation" calculationMode="discrete" keyPath="contents" duration="4" repeatCount="inf"><values/></animation>'
+                '<animation key="animation-0" type="CAKeyframeAnimation" keyPath="opacity" duration="2" repeatCount="inf"/>'
+                '<p key="animation-1" type="CAKeyframeAnimation" keyPath="position.x" duration="3"/>'
+                '</animations></CALayer>'
+                '<LKStateTransitionElement targetId="a" key="opacity"><animation type="CASpringAnimation" keyPath="opacity"/></LKStateTransitionElement></caml>')
+        r = ref_scan.scan_caml(caml)
+        self.assertEqual(r["layer_animations"], 3)
+        self.assertEqual(r["looping"], 2)
+        self.assertEqual(r["frame_contents_anims"], 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

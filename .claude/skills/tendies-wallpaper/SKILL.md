@@ -7,7 +7,7 @@ description: Complete workflow and technique library for making and modifying iO
 
 This skill collects knowledge from three sources:
 - What we verified on a real device while building Manosaba (Hiro / Ema), Suzushima Arisu, Hinata Chinatsu and two ports, plus the battery-drain numbers measured on the phone.
-- About 50 reference tendies supplied by the user, all taken apart and analysed, plus seven CAPlayground exports (Dec 2026): all LayeredAnimation, so no gyro or depth examples.
+- About 50 reference tendies supplied by the user, all taken apart and analysed, plus twelve CAPlayground exports (Dec 2026): all LayeredAnimation, so no gyro or depth examples.
 - The user's preferences and feedback.
 
 When making a new wallpaper, read this whole file first, then consult `references/` as needed:
@@ -188,7 +188,7 @@ The iPhone Duo also has the iOS 27 **per-screen format** (§1), in which the cov
 | A State scripts (cont.) | swap in another sprite as the Home Screen (greeting → leap) plus background focus pull ✅, day and night versions of the same scene as AOD ✅ |
 | T Transition as motion | two-speed slide out (the sword is faster than the person) ✅, shards burst out / fly in and settle ✅, background pushes in and pulls back ✅, sinking from the feet ✅, two people rising in AOD ✅, (1-u)² fade out first ✅, bulge mid-way with the ends unchanged (scaling by two cancelling layers) ✅, flying in one after another (two copies with an opacity hand-off) ✅ |
 | B Character liveliness | ⚡ The following are looping animations and are disabled by default: floating and breathing ✅, sway anchored at the feet ✅, blink / one-eye blink variants 🔶 (official story sprites come with closed-eye faces ✅), mouth-shape timeline 🔶, pose switching 🔶, bone-rigging parts 🔶 (cutting out a wave from the wrist ✅), upper-body anchored sway 🔶 |
-| C Ambient motion (CAPlayground) | frame-sequence "video" layers from WebP frames 🔶 (heavy; see C11) |
+| C Ambient motion (CAPlayground) | frame-sequence "video" layers from WebP frames 🔶 (heavy; see C11); a video scrubbed by the unlock swipe through a `zPosition` ramp 🔶, the only no-loop video example (C12) |
 | C Ambient motion | ⚡ The following are looping animations and are disabled by default: pendulum of props on strings ✅, falling confetti ✅, drifting jelly stars ✅, rising Zzz ✅, light dust particles ✅, feather Z-shaped path 🔶, edge rectangle emitter 🔶, stacked page-flip animation 🔶, per-frame `contents` 🔶, window lights flickering 🔶 |
 | D Lighting | spotlight and swinging beam ✅, light ring at the feet ✅, rim light / ambient light (alpha_glow) ✅, vignette ✅, dimming for sleep ✅, blend modes (lighten / overlay / multiply / saturation) 🔶, Gaussian-blur shadow 🔶, lightning script 🔶 |
 | E Depth gyro | foreground / background layering and the parallax amount ✅, set occlusion reveal ✅, nested opacity squared fade ✅, scale-pop from the feet ✅, instant switch with the `hidden` state ✅, opacity outside 0–1 is clamped ✅, pausing animations with the `speed` state ✅ (jumps around mid-transition) |

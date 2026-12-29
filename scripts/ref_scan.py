@@ -100,7 +100,9 @@ def scan_caml(text):
     r["state_keypaths"] = dict(Counter(sv))
     r["transition_elements"] = len(re.findall(r"<LKStateTransitionElement ", text))
     r["transition_anims"] = dict(Counter(re.findall(r'<animation[^>]*type="(CASpringAnimation|CABasicAnimation)"', text)))
-    anims = re.findall(r"<(?:animation|p) key=\"animation-\d+\"([^>]*)>", text)
+    # CAPlayground writes the first animation as <animation key="animation-0"> and later ones as <p key="animation-N">,
+    # but frame-sequence layers have <animation type="CAKeyframeAnimation" ...> with no key at all, so match on type.
+    anims = re.findall(r"<(?:animation|p)\s([^>]*type=\"CAKeyframeAnimation\"[^>]*)>", text)
     loops = [attrs(a) for a in anims]
     r["layer_animations"] = len(loops)
     r["looping"] = sum(1 for a in loops if a.get("repeatCount") == "inf" or a.get("repeatDuration") == "inf")
