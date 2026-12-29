@@ -13,7 +13,7 @@ The reference files are other creators' work and are **not included in this repo
 | ONGEKI series collection (20 `.tendies.zip` files) | Akane-the-Angel, Arisu-DDA, Arisu-Radiance, Freedom Dive, Selector, Vocal Party, Territory-Battle, Parad_ox, Horoscope Express, XeleidScope and others |
 | Baidu Netdisk series (kept locally in `references/baidu/`, added to .gitignore) | 25 tendies (BanG Dream, Girls Band Cry, Bocchi the Rock!, Chou Kaguya-hime (超かぐや姫), FX-Fighter), with preview PNG / MP4 files and a version-notes txt |
 | One device-verified CAPlayground gyro export (ParameterizedCA) | Its PosterKit metadata is the source of `template/` |
-| Twelve CAPlayground exports from the user (2026-12-30), all LayeredAnimation | Kaoruko Waguri (two files), Rikka Takanashi (purple), The Fragrant Flower Blooms with Dignity, Frieren, Mahiro Oyama, Nazuna Nanakusa, Akame ga Kill, Date A Live Kurumi, Re:Zero Rem, Uma Musume Oguri Cap, Makeine Anna Yanami; see §6. Two further files (Kaoruko blushing, Rikka maid fan spin) were not surveyed with `ref_scan.py` |
+| Nineteen CAPlayground exports from the user (2026-12-30), all LayeredAnimation | Kaoruko Waguri (two files), Rikka Takanashi (purple), The Fragrant Flower Blooms with Dignity, Frieren, Mahiro Oyama, Nazuna Nanakusa, Akame ga Kill, Date A Live Kurumi, Re:Zero Rem, Uma Musume Oguri Cap, Makeine Anna Yanami, then Kobeni, Misa Amane, Kokushibo, Ayanami Rei, Hu Tao, Sylphiette and "Smoking behind the supermarket"; see §6. A Hatsune Miku file was skipped on purpose because it is a video (user's rule: skip video files). Two further files (Kaoruko blushing, Rikka maid fan spin) were not surveyed with `ref_scan.py` |
 
 ## 2. The ONGEKI series
 
@@ -88,17 +88,18 @@ Notes:
 - A static render keeps blink-variant layers visible all the time, so characters look like they wink. That is normal.
 - To compare two variants (for example aod and without-aod), `difflib` the two CAML files, stripping `id` and `targetId` first.
 
-## 6. The CAPlayground exports (twelve files, 2026-12-30)
+## 6. The CAPlayground exports (nineteen files, 2026-12-30)
 
-All twelve are LayeredAnimation, which is CAPlayground's normal export. The gyro export that `template/` came from is the ParameterizedCA one. None of the twelve has `wantsDeviceMotion`, parallax groups or a `Clownfish` bundle name, so they say nothing about gyro or depth.
+All nineteen are LayeredAnimation, which is CAPlayground's normal export. The gyro export that `template/` came from is the ParameterizedCA one. None of the nineteen has `wantsDeviceMotion`, parallax groups or a `Clownfish` bundle name, so they say nothing about gyro or depth.
 
-**How to recognise a CAPlayground export** (all twelve match):
+**How to recognise a CAPlayground export** (all nineteen match):
 - The Background `main.caml` starts with the CAPlayground banner comment (website `caplayground.vercel.app`), and `assets/Root_Layer.js` is its stock script template.
 - The carrier is Apple's WWDC 2022 wallpaper: identifier 7400, family `WWDC22`, screen class `390w-844h@3x~iphone`, three bundles (Background, Floating, Foreground), with the Foreground empty.
 - `Wallpaper.plist` has **no `productTypes` key**, so every iPhone lists it.
 - The descriptor sits under `versions/1/` (ours is `versions/0/`) and carries `RuntimeSnapshotMetadata-home/lock.plist`, which the system writes; the hidden `configurableOptions` plist is present.
 - `.DS_Store` files, so it was zipped with Finder on a Mac.
 - The root layer is 390×844 and each image layer is named after its file plus " 1".
+- The root layer's name follows the editor's language: the Sylphiette file calls it `CAPlayground 根图层` / `根图层`, the others `CAPlayground Root Layer` / `Root Layer`.
 
 | Wallpaper | Size / decoded images | What it does |
 |---|---|---|
@@ -114,5 +115,13 @@ All twelve are LayeredAnimation, which is CAPlayground's normal export. The gyro
 | Kaoruko Waguri collection | 32.7 MB / about 250 MB | 23 layers and 21 images in Background, 249 state values over position, size and opacity, 90 spring transition elements, two 1-second rotations. The same file was uploaded twice |
 | Makeine (Anna Yanami) | 79.6 MB / about 300 MB | A **video scrubbed by the unlock swipe**: 281 frame layers (390×693 WebP) whose `zPosition` is set per state so that linear interpolation brings each frame to the top in turn (techniques.md C12). 843 state values, all `zPosition`, 1686 spring transition elements |
 | Nazuna Nanakusa | 3.4 MB / about 39 MB | States also change `cornerRadius` and `zPosition`; 30 spring transition elements; three 6-second rotations in each of two bundles |
+| Chainsaw Man (Kobeni, knife) | 1.9 MB / about 31 MB | Floating has six images and two shape layers; 42 state values (`position`, three rotations, three opacities) and six spring transition elements. Background is two plain colour layers. No loops |
+| Death Note (Misa Amane) | 8.8 MB / about 26 MB | Four PNGs and three shapes in Floating; 63 state values over position, size, rotation and opacity with 30 spring transition elements, one 5-second rotation |
+| Demon Slayer (Kokushibo, floating card) | 9.5 MB / about 37 MB | A big card in Background grows and shifts by state (1260 high in Locked, 1334 in Unlock, 855 in Sleep). Six smaller cards in Floating sit at the screen edges in Locked, converge and shrink in Unlock (for example 502 → 172 high) and spread out again in Sleep; one card drops to y = −1081 in Sleep. One 4-second `position.y` loop. No transitions |
+| Evangelion (Ayanami Rei, six grid) | 19.1 MB / about 233 MB | Five roughly 115×115 squares sit close together on the left in Locked, then scatter and grow in Unlock and Sleep (up to 255 wide) while rotating (`transform.rotation.z` values such as 0.895 and 1.5708 are radians). Other images change position and size by state, and one is parked at y = 1060 in Locked. Two loops (5 and 5.5 s). No transitions |
+| Genshin (Hu Tao) | 2.3 MB / about 52 MB | Two images only. The Background picture is scaled 3, 2.9, 2.9 and has a **40-second looping pan**; the Floating picture sits at y 1272 in Locked, 1293 in Unlock and 403 in Sleep (scale `undefined` in Locked, which I did not resolve) |
+| Mushoku Tensei (Sylphiette, green cloak) | 15.3 MB / about 82 MB | Seven 1125×1593 JPEGs in Background and two 1344×2912 PNGs in Floating, all moved, resized and rotated by state (102 values). No transitions, no loops |
+| Smoking behind the supermarket | 16.2 MB / about 121 MB | Background has four images and Floating eight (cut-outs named `shihou`, `shi`, `yan`, `shou`); 189 state values including opacity, with 48 spring transition elements. No loops |
 
-Techniques taken from them are in `techniques.md`: A14 (park off-canvas, bring in by state), A15 (per-state full-image cross-fade), A16 (emitter switched by state), C11 (frame-sequence "video" layers) and C12 (a video scrubbed by the swipe through a `zPosition` ramp). The art in these files is other creators' work; use them to learn techniques only.
+
+Hatsune Miku (blue wink) is not in the table: it is a 50-frame video scrubbed by `zPosition`, so I skipped it. Techniques taken from the others are in `techniques.md`: A14 (park off-canvas, bring in by state), A15 (per-state full-image cross-fade), A16 (emitter switched by state), C11 (frame-sequence "video" layers) and C12 (a video scrubbed by the swipe through a `zPosition` ramp). The art in these files is other creators' work; use them to learn techniques only.

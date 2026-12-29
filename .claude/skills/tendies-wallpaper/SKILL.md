@@ -7,7 +7,7 @@ description: Complete workflow and technique library for making and modifying iO
 
 This skill collects knowledge from three sources:
 - What we verified on a real device while building Manosaba (Hiro / Ema), Suzushima Arisu, Hinata Chinatsu and two ports, plus the battery-drain numbers measured on the phone.
-- About 50 reference tendies supplied by the user, all taken apart and analysed, plus twelve CAPlayground exports (Dec 2026): all LayeredAnimation, so no gyro or depth examples.
+- About 50 reference tendies supplied by the user, all taken apart and analysed, plus nineteen CAPlayground exports (Dec 2026): all LayeredAnimation, so no gyro or depth examples.
 - The user's preferences and feedback.
 
 When making a new wallpaper, read this whole file first, then consult `references/` as needed:

@@ -140,6 +140,9 @@ All the original looping animations (floating, breathing, flickering, particles)
 
 > ⚡ This whole section is looping animations. At standby they make the system redraw every frame, adding 26–30% backboardd CPU and making the phone hot (§H), so they are now disabled by default (a build needs `allow_loops=True`). Ask the user before using them, or rewrite them as the transition versions in §T.
 
+### A17 Compact cluster at Lock, scatter at Unlock 🔶 (Ayanami Rei, Kokushibo)
+Small panels or cards sit close together in Locked (the Ayanami file has five roughly 115×115 squares packed on one side) and the Unlock and Sleep states move, enlarge and rotate them apart. Because state values are interpolated linearly, the swipe itself plays the scatter, and nothing loops. Rotation values are radians. Kokushibo does the same with cards converging and shrinking at Unlock. Read from the state values only; I did not render either file.
+
 ### B1 Floating, swaying, breathing ✅
 A fixed nesting order: `Stage (state) → Parallax (CATransformLayer, gyro) → Float (position.y) → Sway (rotation.z) → Body`.
 ```python
